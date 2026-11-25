@@ -72,7 +72,7 @@
         <tbody>
           @for (row of rows; track trackById($index, row)) {
           <tr>
-            <td> <a href="javascript:;" (click)="open(content, row.id)">{{ row.id }}</a> </td>
+            <td> <a href="javascript:;" [routerLink]="['/cases/', row.id]" routerLinkActive="router-link-active"  >{{ row.id }}</a> </td>
              <td>{{ row.clientName }}</td>
             <td>
               <div class="fw-semibold">{{ row.title }}</div>

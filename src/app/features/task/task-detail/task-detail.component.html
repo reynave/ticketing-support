@@ -59,7 +59,7 @@
             </button>
             }
             @if (formMode === 'view') {
-            @if (canUpdate) {
+            @if (canUpdate && !isTaskClosed) {
             <button type="button" class="btn btn-primary btn-sm" (click)="startEdit(); ">Edit</button>
             }
             <!-- @if (canDelete) {
@@ -315,6 +315,7 @@
           } @else {
 
        
+          @if (!isTaskClosed) {
           <div class="input-group input-group-sm mb-3">
             <input class="form-control form-control-sm" name="newParentDescription" [(ngModel)]="newParentDescription"
               [ngModelOptions]="{ standalone: true }" placeholder="Add parent checklist item..."
@@ -322,6 +323,7 @@
             <button type="button" class="btn btn-outline-primary btn-sm"
               [disabled]="checklistSaving || !newParentDescription.trim()" (click)="addParentChecklist()">Add</button>
           </div>
+          }
       
 
           @if (!checklistParents.length) {
@@ -331,37 +333,50 @@
           <div class="border rounded p-2 mb-2">
             <div class="d-flex align-items-center gap-2" (dragover)="onChecklistDragOver($event)"
               (drop)="onChecklistDrop(parent, checklistParents, $event)">
+              @if (!isTaskClosed) {
               <span class="text-muted" draggable="true" style="cursor: grab; user-select: none;" title="Drag to reorder"
                 (dragstart)="onChecklistDragStart(parent, $event)" (dragend)="checklistDragEnd()"><i class="bi bi-arrow-down-up"></i></span>
+              }
 
               <input class="form-control form-control-sm" name="parentDescription{{ parent.id }}" [(ngModel)]="parent.description"
-                [ngModelOptions]="{ standalone: true }"
+                [ngModelOptions]="{ standalone: true }" [readonly]="isTaskClosed"
                 (keydown.enter)="$event.preventDefault(); updateChecklistDescription(parent)"
                 (change)="updateChecklistDescription(parent)" />
              
+              @if (!isTaskClosed) {
               <button type="button" class="btn btn-outline-danger btn-sm"
                 (click)="deleteChecklistItem(parent)">✕</button>
+              }
             </div>
  
             <div class="ms-4 mt-2 border-start ps-2">
               @for (child of childrenOf(parent.id); track child.id) {
               <div class="d-flex align-items-center gap-2 mb-1 " (dragover)="onChecklistDragOver($event)"
                 (drop)="onChecklistDrop(child, childrenOf(parent.id), $event)">
+                @if (!isTaskClosed) {
                 <span class="text-muted" draggable="true" style="cursor: grab; user-select: none;" title="Drag to reorder"
                   (dragstart)="onChecklistDragStart(child, $event)" (dragend)="checklistDragEnd()"><i class="bi bi-arrow-down-up"></i></span>
                 <a href="javascript:;" role="button" title="Toggle checklist item" style="cursor: pointer;" (click)="toggleChecklistItem(child)">
                   <i [class]="child.status === 1 ? 'bi bi-check-square-fill' : 'bi bi-app'"></i>
                 </a>
+                } @else {
+                <span class="text-muted" title="Checklist item">
+                  <i [class]="child.status === 1 ? 'bi bi-check-square-fill' : 'bi bi-app'"></i>
+                </span>
+                }
                 <input class="form-control form-control-sm {{child.status == 1 ? 'bg-light text-decoration-line-through':''}}" name="childDescription{{ child.id }}" [(ngModel)]="child.description"
-                  [ngModelOptions]="{ standalone: true }"
+                  [ngModelOptions]="{ standalone: true }" [readonly]="isTaskClosed"
                   (keydown.enter)="$event.preventDefault(); updateChecklistDescription(child)"
                   (change)="updateChecklistDescription(child)" />
+                @if (!isTaskClosed) {
                 <button type="button" class="btn btn-danger btn-sm"
                   (click)="deleteChecklistItem(child)">✕</button>
+                }
               
               </div>
               }
 
+              @if (!isTaskClosed) {
               @if (addChildParentId === parent.id) {
               <div class="input-group input-group-sm mt-1">
                 <input class="form-control form-control-sm "  name="newChildDescription" [(ngModel)]="newChildDescription"
@@ -376,6 +391,7 @@
 
                <button type="button" class="btn btn-sm btn-secondary btn-sm text-nowrap"
                 (click)="startAddChild(parent)">+ Add Item</button>
+              }
             </div>
             
           </div>
@@ -452,7 +468,9 @@
                 }
               </div>
 
+              @if (!isTaskClosed) {
               <a href="javascript:void(0)" (click)="open(addActivity, log)">reply</a>
+              }
             </td>
             <td class="align-top">{{ log.inputName }}</td>
           </tr>
@@ -465,8 +483,10 @@
     }
 <div class="row">
       <div class="col-12 d-grid">
+        @if (!isTaskClosed) {
         <button type="button" class="btn btn-success btn-sm" (click)="logId = 0; open(addActivity)">Add
             Activity</button>
+        }
       </div>
     </div>
 

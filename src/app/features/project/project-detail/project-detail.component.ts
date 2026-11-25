@@ -37,6 +37,8 @@ interface NewTaskFormModel {
   ticketCategoryId: number | null;
   assignTo: string;
   productChildId: string;
+  submitDate: any;
+  targetCompletionDate: any;
 }
 
 @Component({
@@ -95,6 +97,7 @@ active = 1;
   projectUsers: any[] = [];
   formModel: ProjectFormModel = this.defaultForm();
   task: any[] = [];
+  ticketStatusOptions: any[] = [];
   cases : any[] = [];
   cr: any[] = [];
   contacts : any[] = [];
@@ -171,7 +174,8 @@ active = 1;
 
     try {
       const [clientResponse, projectTypeResponse, projectBilleableResponse, productResponse, 
-         taskResponse, caseResponse, crResponse, ticketCategoriesResponse, ticketBalanceResponse
+         taskResponse, caseResponse, crResponse, ticketCategoriesResponse, ticketBalanceResponse,
+         ticketStatusResponse
       ] = await Promise.all([
         firstValueFrom(this.apiService.get('/client')),
         firstValueFrom(this.apiService.get('/master/project-type', { status: 1 })),
@@ -182,6 +186,7 @@ active = 1;
          firstValueFrom(this.apiService.get('/project/ticketList', {  projectId: this.projectId, ticketTypeId : 3, closed : false })),
         firstValueFrom(this.apiService.get('/ticket-categories',  { status: 1 ,parentId :0})),
          firstValueFrom(this.apiService.get(`/ticket-balance/project/${this.projectId}`)),
+         firstValueFrom(this.apiService.get('/master/status/task', { status: 1 })),
         
       ]);
 
@@ -203,7 +208,8 @@ active = 1;
 
       
       this.ticketCategories = Array.isArray(ticketCategoriesResponse?.data) ? ticketCategoriesResponse.data : [];
-      this.ticketBalance = ticketBalanceResponse?.data || null; 
+      this.ticketBalance = ticketBalanceResponse?.data || null;
+      this.ticketStatusOptions = Array.isArray(ticketStatusResponse?.data) ? ticketStatusResponse.data : []; 
 
      
     
@@ -217,12 +223,44 @@ active = 1;
       this.task = [];
       this.cases = [];
       this.cr = [];
+      this.ticketStatusOptions = [];
     } finally {
       this.loadingOptions = false;
           this.loading = false;
     }
   }
   
+  onTaskStatusChange(t: any, newStatusId: any): void {
+    const nextStatusId = Number(newStatusId);
+    const previousStatusId = Number(t.ticketStatusId);
+
+    if (!Number.isInteger(nextStatusId) || nextStatusId < 1 || previousStatusId === nextStatusId) {
+      return;
+    }
+
+    t.ticketStatusId = nextStatusId;
+    this.saveTaskStatus(t, previousStatusId);
+  }
+
+  saveTaskStatus(t: any, previousStatusId: number): void {
+    const nextStatusId = Number(t.ticketStatusId);
+    const option = this.ticketStatusOptions.find((status: any) => Number(status.id) === nextStatusId);
+
+    this.errorMessage = '';
+    this.apiService.put(`/ticket/${t.id}/status`, { ticketStatusId: nextStatusId }).subscribe({
+      next: () => {
+        if (option) {
+          t.ticketStatusName = option.name;
+        }
+        this.message = `Status ${t.id} updated.`;
+      },
+      error: (error) => {
+        t.ticketStatusId = previousStatusId;
+        this.errorMessage = error?.error?.message || 'Failed to update task status.';
+      },
+    });
+  }
+
  toggleManager(index: number): void {
     for (let i = 0; i < this.allUsers.length; i++) { 
         this.allUsers[i].asManager = false;
@@ -495,6 +533,8 @@ active = 1;
       ticketCategoryId: null,
       assignTo: '',
       productChildId: '',
+      submitDate: null,
+      targetCompletionDate: null,
     };
   }
 
@@ -587,6 +627,8 @@ active = 1;
       assignTo: this.newTaskForm.assignTo,
       ticketCategoryId: this.newTaskForm.ticketCategoryId,
       productChildId: this.newTaskForm.productChildId,
+      submitDate: this.newTaskForm.submitDate,
+      targetCompletionDate: this.newTaskForm.targetCompletionDate,
     };
 
     this.savingTask = true;

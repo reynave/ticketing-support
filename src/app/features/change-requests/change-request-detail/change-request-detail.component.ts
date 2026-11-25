@@ -78,6 +78,11 @@ export class ChangeRequestDetailComponent implements OnInit, OnDestroy {
     return this.authService.hasPermission(this.moduleId, 'd');
   }
 
+  // ticketStatusId >= 900 = CLOSE / CANCEL -> change request tidak boleh diubah lagi
+  get isCaseClosed(): boolean {
+    return Number(this.task?.ticketStatusId ?? 0) >= 900;
+  }
+
   editor1: any = null;
   editor2: any = null;
   editor3: any = null;
@@ -230,6 +235,11 @@ export class ChangeRequestDetailComponent implements OnInit, OnDestroy {
   }
 
   open(content: any, log: any = []): void {
+    // change request yang sudah CLOSE / CANCEL tidak boleh menambah activity / reply
+    if (this.isCaseClosed) {
+      return;
+    }
+
     const today = new Date();
 
     this.starDateTime = {
@@ -353,7 +363,7 @@ ticketBalance : number = 0;
   }
 
   startEdit(): void {
-    if (!this.task || !this.canUpdate) {
+    if (!this.task || !this.canUpdate || this.isCaseClosed) {
       return;
     }
 
@@ -387,7 +397,7 @@ ticketBalance : number = 0;
   }
 
   saveCase() {
-    if (!this.canUpdate) {
+    if (!this.canUpdate || this.isCaseClosed) {
       return;
     }
 
@@ -498,6 +508,10 @@ ticketBalance : number = 0;
   }
 
   submitRate() {
+    if (this.isCaseClosed) {
+      return;
+    }
+
     console.log(this.me);
     const payload = {
       taskSolution: this.formModel.taskSolution.trim(),
@@ -739,6 +753,10 @@ ticketBalance : number = 0;
   }
 
   submitActivity(): void {
+    if (!this.taskId || this.isCaseClosed) {
+      return;
+    }
+
     this.saving = true;
     this.message = '';
     this.errorMessage = '';

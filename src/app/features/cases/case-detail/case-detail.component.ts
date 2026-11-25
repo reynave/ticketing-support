@@ -80,6 +80,11 @@ export class CaseDetailComponent implements OnInit, OnDestroy {
     return this.authService.hasPermission(this.moduleId, 'd');
   }
 
+  // ticketStatusId >= 900 = CLOSE / CANCEL -> case tidak boleh diubah lagi
+  get isCaseClosed(): boolean {
+    return Number(this.task?.ticketStatusId ?? 0) >= 900;
+  }
+
   editor1: any = null;
   editor2: any = null;
   editor3: any = null;
@@ -388,7 +393,8 @@ allowVerification : number = 0;
           : [];
         this.onSubmitDateChange();
 
-        if( this.lockTime === 0) {
+        // case yang sudah CLOSE / CANCEL selalu tampil read-only
+        if (this.lockTime === 0 && !this.isCaseClosed) {
             this.formMode = 'edit';
         }
 
@@ -422,6 +428,11 @@ allowVerification : number = 0;
   }
 
   open(content: any, log: any = []): void {
+    // case yang sudah CLOSE / CANCEL tidak boleh menambah activity / reply
+    if (this.isCaseClosed) {
+      return;
+    }
+
     const today = new Date();
 
     this.starDateTime = {
@@ -555,7 +566,7 @@ allowVerification : number = 0;
   }
 
   startEdit(): void {
-    if (!this.task || !this.canUpdate) {
+    if (!this.task || !this.canUpdate || this.isCaseClosed) {
       return;
     }
 
@@ -595,7 +606,7 @@ allowVerification : number = 0;
   }
 
   saveCase() {
-    if (!this.canUpdate) {
+    if (!this.canUpdate || this.isCaseClosed) {
       return;
     }
 
@@ -695,6 +706,10 @@ allowVerification : number = 0;
   }
 
   submitRate() {
+    if (this.isCaseClosed) {
+      return;
+    }
+
     console.log(this.me);
     const payload = {
       taskSolution: this.formModel.taskSolution.trim(),
@@ -1082,6 +1097,10 @@ allowVerification : number = 0;
   }
 
   submitActivity(): void {
+    if (!this.taskId || this.isCaseClosed) {
+      return;
+    }
+
     this.saving = true;
     this.message = '';
     this.errorMessage = '';
@@ -1157,6 +1176,10 @@ allowVerification : number = 0;
   }
 
   submitInProgress(){
+    if (this.isCaseClosed) {
+      return;
+    }
+
     this.saving = true;
     this.message = '';
     this.errorMessage = '';
@@ -1205,6 +1228,10 @@ allowVerification : number = 0;
   }
   
   submitVerification(){
+    if (this.isCaseClosed) {
+      return;
+    }
+
     if(confirm(`Are you sure to submit case ${this.taskId} for verification?`)){
       const payload = { 
         assignTo : this.formModel.assignTo,

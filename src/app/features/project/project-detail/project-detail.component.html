@@ -345,10 +345,12 @@
             <tr>
               <th>ID</th>
               <th>Submit date</th>
+            
               <th>Title</th>
               <th>Module</th>
-              <th>Status</th>
-              <th>rating</th>
+              
+                <th>Target Completion Date</th>
+              <th>Status</th> 
               <th>Assign To</th>
             </tr>
           </thead>
@@ -374,10 +376,24 @@
                   <a [routerLink]="['/tasks', t.id]" class="text-decoration-none">{{ t.id }}</a>
                 </td>
                 <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }}</td>
+               
                 <td>{{ t.title }}</td>
                 <td>{{ t.productChildName }}</td>
-                <td>{{ t.ticketStatusName }} </td>
-                <td>{{ t.rating > 0 ? t.rating : 'N/A' }}</td>
+                
+                 <td>{{ t.targetCompletionDate | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td>
+                  @if (formMode === 'edit') {
+                  <select class="form-select form-select-sm" [name]="'inlineTaskStatus_' + t.id"
+                    [ngModel]="t.ticketStatusId" (ngModelChange)="onTaskStatusChange(t, $event)"
+                    [ngModelOptions]="{ standalone: true }" style="min-width: 150px;">
+                    @for (status of ticketStatusOptions; track status.id) {
+                    <option [ngValue]="status.id">{{ status.name }}</option>
+                    }
+                  </select>
+                  } @else {
+                  {{ t.ticketStatusName }}
+                  }
+                </td> 
                 <td>{{ t.assignToName }}</td>
                 
               </tr>
@@ -387,10 +403,16 @@
               @if (addTaskGroupId === group.id) {
 
               <tr>
+                <td>  <small class="text-muted">New</small>  </td>
                 <td>
-                <small class="text-muted">New</small>
+                  <div class="input-group input-group-sm">
+                    <input class="form-control form-control-sm" type="text" name="inlineTaskSubmitDate"
+                      ngbDatepicker #addSubmitDatePicker="ngbDatepicker" readonly
+                      [(ngModel)]="newTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
+                    <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                      (click)="addSubmitDatePicker.toggle()" type="button"></button>
+                  </div>
                 </td>
-                <td> </td>
                 <td><input class="form-control form-control-sm" type="text" name="inlineTaskTitle"
                     [(ngModel)]="newTaskForm.title" [ngModelOptions]="{ standalone: true }" placeholder="Task title..." />
                 </td>
@@ -404,8 +426,17 @@
                     }
                   </select>
                 </td>
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <input class="form-control form-control-sm" type="text" name="inlineTaskTargetDate"
+                        ngbDatepicker #addTargetDatePicker="ngbDatepicker" readonly
+                        [(ngModel)]="newTaskForm.targetCompletionDate" [ngModelOptions]="{ standalone: true }" />
+                      <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                        (click)="addTargetDatePicker.toggle()" type="button"></button>
+                    </div>
+                  </td>
                   <td> Open</td>
-                <td> - </td>
+               
                 <td> <select class="form-select form-select-sm" name="inlineTaskAssign" [(ngModel)]="newTaskForm.assignTo"
                     [ngModelOptions]="{ standalone: true }" style="min-width: 170px;">
                     <option value="" disabled>Assign To</option>
@@ -416,6 +447,7 @@
 
                
               </tr>
+          
               <tr>
                   <td colspan="7" class="text-center text-muted small">
                   <button type="button" class="btn btn-sm btn-primary text-nowrap mx-1"
@@ -433,7 +465,7 @@
               } @else {
               <tr *ngIf="formMode !== 'view'">
            
-                <td colspan="6" class="text-center text-muted small">Add new task to this group 
+                <td colspan="7" class="text-center text-muted small">Add new task to this group 
                   <a href="javascript:void(0)" class="btn btn-sm btn-light border" (click)="startAddTask(group)">+ Add
                     task</a>
                 </td>
@@ -456,7 +488,7 @@
               <th>Title</th>
               <th>Status</th>
               <th>Priority</th>
-              <th>Rating</th>
+              <th>Target Completion Date</th>
               <th>AssignTo</th>
             </tr>
           </thead>
@@ -478,7 +510,7 @@
               <td>{{ t.title }}</td>
               <td>{{ t.ticketStatusName }}</td>
               <td>{{ t.ticketSeverityName }}</td>
-              <td>{{ t.rating > 0 ? t.rating : 'N/A' }}</td>
+              <td>{{ t.targetCompletionDate | date: 'yyyy-MM-dd HH:mm' }}</td>
               <td>{{ t.assignToName }}</td>
             </tr>
             }
@@ -499,7 +531,7 @@
               <th>Type</th>
               <th>Status</th>
               <th>Priority</th>
-              <th>Created At</th>
+              <th>Target Completion Date</th>
               <th>AssignTo</th>
             </tr>
           </thead>
@@ -521,7 +553,7 @@
               <td>{{ t.ticketTypeName }}</td>
               <td>{{ t.ticketStatusName }}</td>
               <td>{{ t.ticketPriorityName }}</td>
-              <td>{{ t.createdAt | date: 'medium' }}</td>
+              <td>{{ t.targetCompletionDate | date: 'yyyy-MM-dd HH:mm' }}</td>
               <td>{{ t.assignToName }}</td>
             </tr>
             }

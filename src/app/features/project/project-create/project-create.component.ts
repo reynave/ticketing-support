@@ -57,9 +57,9 @@ export class ProjectCreateComponent implements OnDestroy {
   taskModules: any[] = [];
   savingTask = false;
   addTaskGroupId: number | null = null;
-  newTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', targetCompletionDate: null };
+  newTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
   editingTaskId: string | null = null;
-  editTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', targetCompletionDate: null };
+  editTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
   draggedDraftTask: any = null;
 
   loadingOptions = false;
@@ -312,7 +312,7 @@ export class ProjectCreateComponent implements OnDestroy {
   }
 
   private defaultDraftTaskForm(): any {
-    return { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', targetCompletionDate: null };
+    return { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
   }
 
   startAddTask(group: any): void {
@@ -361,7 +361,8 @@ export class ProjectCreateComponent implements OnDestroy {
       assignTo: this.newTaskForm.assignTo,
       ticketCategoryId: this.newTaskForm.ticketCategoryId,
       productChildId: this.newTaskForm.productChildId,
-      targetCompletionDate: this.newTaskForm.targetCompletionDate,
+      submitDate: this.newTaskForm.submitDate,
+      targetCompletionDate: this.newTaskForm.submitDate,
     };
 
     this.savingTask = true;
@@ -413,7 +414,7 @@ export class ProjectCreateComponent implements OnDestroy {
       ticketCategoryId: Number(t?.ticketCategoryId || 0),
       assignTo: String(t?.assignTo || ''),
       productChildId: String(t?.productChildId || ''),
-      targetCompletionDate: this.toNgbDate(t?.targetCompletionDate),
+      submitDate: this.toNgbDate(t?.submitDate ?? t?.targetCompletionDate),
     };
     this.loadTaskModules();
   }
@@ -438,7 +439,8 @@ export class ProjectCreateComponent implements OnDestroy {
       assignTo: this.editTaskForm.assignTo,
       ticketCategoryId: this.editTaskForm.ticketCategoryId,
       productChildId: this.editTaskForm.productChildId,
-      targetCompletionDate: this.editTaskForm.targetCompletionDate,
+      submitDate: this.editTaskForm.submitDate,
+      targetCompletionDate: this.editTaskForm.submitDate,
     };
 
     this.savingTask = true;
@@ -740,6 +742,7 @@ export class ProjectCreateComponent implements OnDestroy {
     const payload: any = {
       presence: 1,
       name: this.formModel.name.trim(),
+      submitDate: this.formModel.startDate,
       projectTypeId: Number(this.formModel.projectTypeId),
       projectBilleableId: Number(this.formModel.projectBilleableId),
       productId: Number(this.formModel.productId),

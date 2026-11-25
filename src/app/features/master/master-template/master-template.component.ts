@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
@@ -8,7 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 @Component({
   selector: 'app-master-template',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './master-template.component.html',
   styleUrl: './master-template.component.css',
 })
@@ -18,6 +19,8 @@ export class MasterTemplateComponent {
   private readonly authService = inject(AuthService);
 
   readonly moduleId = 1010;
+  // Rating master CRUD is guarded by the Rating module access right.
+  readonly ratingModuleId = 2005;
 
   get canAccessPage(): boolean {
     return this.authService.hasPermission(this.moduleId, 'r');
@@ -31,6 +34,18 @@ export class MasterTemplateComponent {
     return this.authService.hasPermission(2001, 'c');
   }
 
+  get canCreateRating(): boolean {
+    return this.authService.hasPermission(this.ratingModuleId, 'c');
+  }
+
+  get canUpdateRating(): boolean {
+    return this.authService.hasPermission(this.ratingModuleId, 'u');
+  }
+
+  get canDeleteRating(): boolean {
+    return this.authService.hasPermission(this.ratingModuleId, 'd');
+  }
+
   rows: any[] = [];
   loading = false;
   errorMessage = '';
@@ -41,6 +56,14 @@ export class MasterTemplateComponent {
   deletingTasks = false;
   disabledTaskDelete = true;
 
+  ratingRows: any[] = [];
+  loadingRatings = false;
+  savingRatings = false;
+  deletingRatingId: number | null = null;
+  ratingMessage = '';
+  ratingErrorMessage = '';
+  private ratingKeySeed = 0;
+
   constructor() {
     if (!this.canAccessPage) {
       return;
@@ -48,6 +71,7 @@ export class MasterTemplateComponent {
 
     this.loadRows();
     this.loadTaskTemplates();
+    this.loadRatingRows();
   }
 
   loadRows(): void {
@@ -89,6 +113,178 @@ export class MasterTemplateComponent {
         this.updateTaskDeleteState();
       },
     });
+  }
+
+  trackRating(_: number, row: any): any {
+    return row?.__key ?? row?.id;
+  }
+
+  loadRatingRows(): void {
+    if (this.loadingRatings) {
+      return;
+    }
+
+    this.loadingRatings = true;
+    this.ratingErrorMessage = '';
+
+    this.apiService.get('/master/rating').subscribe({
+      next: (response) => {
+        this.loadingRatings = false;
+        this.ratingRows = (Array.isArray(response?.data) ? response.data : []).map(
+          (row: any) => ({
+            ...row,
+            id: Number(row?.id) || 0,
+            name: String(row?.name ?? ''),
+            status: Number(row?.status) === 0 ? 0 : 1,
+            __isNew: false,
+            __dirty: false,
+            __key: this.nextRatingKey(),
+          }),
+        );
+      },
+      error: (error) => {
+        this.loadingRatings = false;
+        this.ratingRows = [];
+        this.ratingErrorMessage =
+          error?.error?.message || 'Failed to load rating question master.';
+      },
+    });
+  }
+
+  addRatingRow(): void {
+    if (this.savingRatings || !this.canCreateRating) {
+      return;
+    }
+
+    this.ratingMessage = '';
+    this.ratingErrorMessage = '';
+    this.ratingRows = [
+      ...this.ratingRows,
+      {
+        id: 0,
+        name: '',
+        status: 1,
+        __isNew: true,
+        __dirty: true,
+        __key: this.nextRatingKey(),
+      },
+    ];
+  }
+
+  markRatingDirty(row: any): void {
+    row.__dirty = true;
+    this.ratingMessage = '';
+  }
+
+  hasRatingChanges(): boolean {
+    return this.ratingRows.some((row) => row.__dirty === true);
+  }
+
+  isRatingRowEditable(row: any): boolean {
+    return row?.__isNew ? this.canCreateRating : this.canUpdateRating;
+  }
+
+  async saveRatingChanges(): Promise<void> {
+    if (this.savingRatings || !this.hasRatingChanges()) {
+      return;
+    }
+
+    if (!this.canCreateRating && !this.canUpdateRating) {
+      return;
+    }
+
+    const changedRows = this.ratingRows.filter((row) => row.__dirty === true);
+    const editableChanges = changedRows.filter((row) => this.isRatingRowEditable(row));
+
+    if (!editableChanges.length) {
+      this.ratingErrorMessage = 'You do not have access to save these changes.';
+      return;
+    }
+
+    const invalidRow = editableChanges.find(
+      (row) => !String(row?.name ?? '').trim(),
+    );
+
+    if (invalidRow) {
+      this.ratingErrorMessage = 'Question name is required.';
+      return;
+    }
+
+    this.savingRatings = true;
+    this.ratingMessage = '';
+    this.ratingErrorMessage = '';
+
+    try {
+      for (const row of editableChanges) {
+        const payload = {
+          name: String(row.name).trim(),
+          status: Number(row.status) === 0 ? 0 : 1,
+        };
+
+        if (row.id) {
+          await firstValueFrom(
+            this.apiService.put(`/master/rating/${row.id}`, payload),
+          );
+        } else {
+          await firstValueFrom(this.apiService.post('/master/rating', payload));
+        }
+      }
+
+      this.ratingMessage = 'Rating question master updated successfully.';
+      this.loadRatingRows();
+    } catch (error: any) {
+      this.ratingErrorMessage =
+        error?.error?.message || 'Failed to save rating question master.';
+    } finally {
+      this.savingRatings = false;
+    }
+  }
+
+  async deleteRatingRow(row: any): Promise<void> {
+    if (this.savingRatings || this.deletingRatingId !== null) {
+      return;
+    }
+
+    if (row?.__isNew) {
+      this.ratingRows = this.ratingRows.filter((item) => item !== row);
+      return;
+    }
+
+    if (!this.canDeleteRating) {
+      return;
+    }
+
+    const id = Number(row?.id);
+
+    if (!id) {
+      return;
+    }
+
+    const confirmed = confirm(`Delete rating question "${row?.name || id}"?`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.deletingRatingId = id;
+    this.ratingMessage = '';
+    this.ratingErrorMessage = '';
+
+    try {
+      await firstValueFrom(this.apiService.delete(`/master/rating/${id}`));
+      this.ratingMessage = 'Rating question deleted successfully.';
+      this.loadRatingRows();
+    } catch (error: any) {
+      this.ratingErrorMessage =
+        error?.error?.message || 'Failed to delete rating question.';
+    } finally {
+      this.deletingRatingId = null;
+    }
+  }
+
+  private nextRatingKey(): string {
+    this.ratingKeySeed += 1;
+    return `rating-${this.ratingKeySeed}`;
   }
 
   toggleTaskRowChecked(row: any): void {

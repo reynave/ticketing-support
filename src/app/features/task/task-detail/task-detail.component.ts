@@ -77,6 +77,11 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
     return this.authService.hasPermission(this.moduleId, 'd');
   }
 
+  // ticketStatusId >= 900 = CLOSE / CANCEL -> task tidak boleh diubah lagi
+  get isTaskClosed(): boolean {
+    return Number(this.task?.ticketStatusId ?? 0) >= 900;
+  }
+
   editor1: any = null;
   editor2: any = null;
   editor3: any = null;
@@ -214,7 +219,7 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   addParentChecklist(): void {
     const description = this.newParentDescription.trim();
 
-    if (!description || !this.taskId || this.checklistSaving) {
+    if (!description || !this.taskId || this.checklistSaving || this.isTaskClosed) {
       return;
     }
 
@@ -235,6 +240,10 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   }
 
   startAddChild(parent: any): void {
+    if (this.isTaskClosed) {
+      return;
+    }
+
     this.addChildParentId = Number(parent.id);
     this.newChildDescription = '';
   }
@@ -247,7 +256,7 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   addChildChecklist(parent: any): void {
     const description = this.newChildDescription.trim();
 
-    if (!description || !this.taskId || this.checklistSaving) {
+    if (!description || !this.taskId || this.checklistSaving || this.isTaskClosed) {
       return;
     }
 
@@ -269,6 +278,10 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   }
 
   toggleChecklistItem(item: any): void {
+    if (this.isTaskClosed) {
+      return;
+    }
+
     const nextStatus = Number(item.status) === 1 ? 0 : 1;
     item.status = nextStatus;
 
@@ -284,6 +297,11 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   }
 
   updateChecklistDescription(item: any): void {
+    if (this.isTaskClosed) {
+      this.loadChecklist();
+      return;
+    }
+
     const description = String(item.description || '').trim();
 
     if (!description) {
@@ -303,6 +321,10 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   }
 
   deleteChecklistItem(item: any): void {
+    if (this.isTaskClosed) {
+      return;
+    }
+
     const label = Number(item.ticketChecklistId) === 0 ? 'this item and its sub-items' : 'this item';
     const confirmed = confirm(`Delete ${label}?`);
 
@@ -324,6 +346,10 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   }
 
   onChecklistDragStart(item: any, event: DragEvent): void {
+    if (this.isTaskClosed) {
+      return;
+    }
+
     this.draggedChecklistItem = item;
     event.dataTransfer?.setData('text/plain', String(item.id));
 
@@ -623,7 +649,7 @@ actualCompletionDate : string = '';
   }
 
   startEdit(): void {
-    if (!this.task || !this.canUpdate) {
+    if (!this.task || !this.canUpdate || this.isTaskClosed) {
       return;
     }
 
@@ -646,7 +672,7 @@ actualCompletionDate : string = '';
   }
 
   saveTask() {
-    if (!this.canUpdate) {
+    if (!this.canUpdate || this.isTaskClosed) {
       return;
     }
 
@@ -726,9 +752,14 @@ actualCompletionDate : string = '';
       next: (response) => {
        this.saving = false;
         this.message = response?.message || 'Task updated.';
-      //  this.formMode = 'view';
-      //  this.loadTaskDetail();
-     //  this.loadTaskDetailLog();
+
+        // Kalau task ditutup/di-cancel, langsung sinkronkan state supaya
+        // tombol edit / add activity / checklist ikut terkunci.
+        if (Number(payload.ticketStatusId) >= 900) {
+          this.formMode = 'view';
+          this.loadTaskDetail();
+          this.loadTaskDetailLog();
+        }
 
        this.socketNotificationService.emitReloadAction();
        
@@ -990,6 +1021,10 @@ actualCompletionDate : string = '';
   }
 
   submitActivity(): void {
+    if (!this.taskId || this.isTaskClosed) {
+      return;
+    }
+
     this.saving = true;
     this.message = '';
     this.errorMessage = '';

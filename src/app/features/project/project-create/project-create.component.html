@@ -380,9 +380,10 @@
                       
                            <td>
                               <div class="input-group input-group-sm">
+                              
                                  <input class="form-control form-control-sm" type="text" name="inlineEditTaskDate"
                                     ngbDatepicker #editTaskDatePicker="ngbDatepicker" readonly
-                                    [(ngModel)]="editTaskForm.targetCompletionDate" [ngModelOptions]="{ standalone: true }" />
+                                    [(ngModel)]="editTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
                                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
                                     (click)="editTaskDatePicker.toggle()" type="button"></button>
                               </div>
@@ -423,7 +424,7 @@
                         } @else {
                         <tr (dragover)="onDraftTaskDragOver($event)" (drop)="onDraftTaskDrop(t, group, $event)">
                           
-                           <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }}</td>
+                           <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }} </td>
                            <td>{{ t.title }}</td>
                            <td>{{ t.productChildName || '-' }}</td> 
                            <td>{{ t.assignToName || '-' }}</td>
@@ -449,7 +450,7 @@
                               <div class="input-group input-group-sm">
                                  <input class="form-control form-control-sm" type="text" name="inlineTaskDate"
                                     ngbDatepicker #addTaskDatePicker="ngbDatepicker" readonly
-                                    [(ngModel)]="newTaskForm.targetCompletionDate" [ngModelOptions]="{ standalone: true }" />
+                                    [(ngModel)]="newTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
                                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
                                     (click)="addTaskDatePicker.toggle()" type="button"></button>
                               </div>
