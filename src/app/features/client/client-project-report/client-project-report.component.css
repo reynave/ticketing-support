@@ -1,1 +1,6 @@
-/* Client Project Report - styling menyusul bersama konten report. */
+/* Client Project Report (halaman filter)
+ * Tabel report + badge status sudah dipindah ke
+ * ClientProjectReportResultComponent (dibuka di tab baru),
+ * jadi style tabel tidak diperlukan lagi di sini.
+ */
+

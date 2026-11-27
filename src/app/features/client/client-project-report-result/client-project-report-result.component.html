@@ -1,0 +1,137 @@
+<div class="container-fluid report-page">
+  @if (!canAccessPage) {
+  <div class="alert alert-danger py-2">You do not have access to this module.</div>
+  } @else {
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      
+      <div class="page-title">
+        {{ projectLabel || 'No project selected' }}
+        <span class="text-muted">·</span>
+        {{ loadingProject ? 'Loading project...' : periodLabel }}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      @if (rows.length) {
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="exporting"
+        (click)="exportToExcel()">{{ exporting ? 'Exporting...' : 'Export To Excel' }}</button>
+      }
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="closeTab()">Close Tab</button>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+  <div class="alert alert-danger py-2">{{ errorMessage }}</div>
+  }
+
+  @if (message) {
+  <div class="alert alert-info py-2">{{ message }}</div>
+  }
+
+  <div class="stat-card">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <div class="stat-value small-title">Ticket Case Data </div>
+      <span class="badge bg-secondary">{{ rows.length }} case(s)</span>
+    </div>
+
+    @if (loadingReport) {
+    <div class="text-muted">Loading report...</div>
+    } @else if (!rows.length) {
+    <div class="text-muted">No case found for the selected date range.</div>
+    } @else {
+
+    <div class="row mb-3">
+      <div class="col-12 col-lg-5">
+        <!-- TAB 1 : Summaries -->
+         <div class="border">
+
+      
+        <table class="table table-sm table-bordered table-report report-monospace align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!summary.length) {
+            <tr>
+              <td colspan="2" class="text-muted">No summary data.</td>
+            </tr>
+            } @else {
+            @for (row of summary; track trackById($index, row)) {
+            <tr>
+              <td>{{ row.category || '-' }}</td>
+              <td class="text-end text-number">{{ row.total ?? 0 }}</td>
+            </tr>
+            }
+            }
+          </tbody>
+        </table>
+           </div>
+      </div>
+    </div>
+
+    <div class="border report-table-wrap">
+      <!-- TAB 2 : History Details -->
+      <table class="table table-sm table-bordered table-report report-monospace align-middle mb-0">
+        <thead class="sticky-top">
+          <tr>
+            <th style="width: 2.5rem;">#</th>
+            <th>Submit Date</th>
+            <th>ID</th>
+            <th>Product</th>
+            <th>Module</th>
+            <th>Category</th>
+            <th>Title / Description</th>
+            <th>Solution</th>
+            <th>Status</th>
+            <th class="text-end">Hours</th>
+            <th class="text-end">Actual W. Hour</th>
+            <th class="text-end">Est. Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track trackById($index, row)) {
+          <tr>
+            <td>{{ $index + 1 }}</td>
+            <td class="text-nowrap">{{ formatDateTime(row.submitDate) }}</td>
+            <td class="text-nowrap">
+              <a class="text-decoration-none" [routerLink]="['/cases', row.id]" target="_blank"
+                rel="noopener">{{ row.id }}</a>
+            </td>
+            <td>{{ row.product || '-' }}</td>
+            <td>{{ row.productChild || '-' }}</td>
+            <td>{{ row.category || '-' }}</td>
+            <td>
+              <div class="fw-semibold">{{ row.title || '-' }}</div>
+              @if (row.description) {
+              <small class="text-muted report-text-clip" [title]="row.description">{{ row.description }}</small>
+              }
+            </td>
+            <td>
+              @if (row.taskSolution) {
+              <small class="text-muted report-text-clip" [title]="row.taskSolution">{{ row.taskSolution }}</small>
+              } @else {
+              <span class="text-muted">-</span>
+              }
+            </td>
+            <td>
+              @if (row.status) {
+              <span class="badge status-badge" [ngClass]="statusBadge(row.status)">{{ row.status }}</span>
+              } @else {
+              <span class="text-muted">-</span>
+              }
+            </td>
+            <td class="text-end text-number">{{ (row.hours ?? 0) | number: '1.0-2' }}</td>
+            <td class="text-end text-number">{{ (row.actualWorkingHour ?? 0) | number: '1.0-2' }}</td>
+            <td class="text-end text-number">{{ (row.ticketEstimationCost ?? 0) | number: '1.0-2' }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+  </div>
+  }
+</div>

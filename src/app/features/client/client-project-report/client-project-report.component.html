@@ -16,10 +16,6 @@
   <div class="alert alert-danger py-2">{{ errorMessage }}</div>
   }
 
-  @if (message) {
-  <div class="alert alert-info py-2">{{ message }}</div>
-  }
-
   @if (loadingProject) {
   <div class="stat-card mb-3 text-muted">Loading project info...</div>
   } @else if (!project) {
@@ -72,9 +68,9 @@
     @if (!teamMembers.length) {
     <div class="text-muted small">No user assigned to this project.</div>
     } @else {
-    <div class="table-responsive">
+    <div style="max-height: 150px; overflow-y: auto;">
       <table class="table table-sm table-hover align-middle mb-0">
-        <thead>
+        <thead class="sticky-top">
           <tr>
             <th style="width: 2.5rem;">#</th>
             <th>Name [ID]</th>
@@ -113,7 +109,7 @@
 
   <div class="stat-card mb-3">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <div class="stat-value small-title">Filter</div>
+      <div class="stat-value small-title">Filter Dates</div>
       @if (loadingProject) {
       <span class="text-muted small">Loading project...</span>
       }
@@ -123,8 +119,8 @@
       <div class="col-6 col-md-3">
         <label class="form-label small" for="client-project-report-start-date">Start Date</label>
         <div class="input-group input-group-sm">
-          <input id="client-project-report-start-date" class="form-control" type="text" name="startDate"
-            ngbDatepicker #startDatePicker="ngbDatepicker" [maxDate]="endDate" readonly [(ngModel)]="startDate"
+          <input id="client-project-report-start-date" class="form-control" type="text" name="startDate" ngbDatepicker
+            #startDatePicker="ngbDatepicker" [maxDate]="endDate" readonly [(ngModel)]="startDate"
             placeholder="yyyy-mm-dd" />
           <button class="btn btn-outline-secondary bi bi-calendar3" type="button"
             (click)="startDatePicker.toggle()"></button>
@@ -143,44 +139,13 @@
       </div>
 
       <div class="col-12 col-md-4 d-flex gap-2">
-        <button type="button" class="btn btn-sm btn-outline-primary w-100" [disabled]="loadingReport"
-          (click)="loadReport()">
-          {{ loadingReport ? 'Loading...' : 'Submit' }}
+        <button type="button" class="btn btn-sm btn-outline-primary w-100" (click)="openReportTab()">
+          Submit
         </button>
         <button type="button" class="btn btn-sm btn-outline-secondary w-100" (click)="resetFilter()">Reset</button>
       </div>
     </div>
   </div>
 
-  <div class="stat-card">
-    @if (loadingReport) {
-    <div class="text-muted">Loading report...</div>
-    } @else if (!rows.length) {
-    <div class="text-muted">Report content will be added later.</div>
-    } @else {
-    <div class="table-responsive">
-      <table class="table table-sm table-hover align-middle">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Title</th>
-            <th>Status</th>
-            <th>Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows; track trackById($index, row)) {
-          <tr>
-            <td>{{ row.id }}</td>
-            <td>{{ row.title }}</td>
-            <td>{{ row.ticketStatusName || row.ticketStatusId }}</td>
-            <td>{{ (row.starDateTime || row.submitDate) | date: 'medium' }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    }
-  </div>
   }
 </div>

@@ -11,6 +11,7 @@ import { HomeComponent } from './features/home/home.component';
 import { ClientListComponent } from './features/client/client-list/client-list.component';
 import { ClientDetailComponent } from './features/client/client-detail/client-detail.component';
 import { ClientProjectReportComponent } from './features/client/client-project-report/client-project-report.component';
+import { ClientProjectReportResultComponent } from './features/client/client-project-report-result/client-project-report-result.component';
 import { UserListComponent } from './features/user/user-list/user-list.component';
 import { UserDetailComponent } from './features/user/user-detail/user-detail.component';
 import { UserLoginHistoryListComponent } from './features/user-login-history/user-login-history-list/user-login-history-list.component';
@@ -49,6 +50,15 @@ export const routes: Routes = [
 	{
 		path: 'relogin',
 		component: ReloginComponent,
+	},
+	{
+		// Report project dibuka di tab baru TANPA top-navbar & sidebar (blank layout),
+		// supaya fokus ke report dan tidak ada menu untuk keluar dari halaman.
+		// Wajib di atas route `path: ''` (AdminLayout) agar tidak tertangkap layout.
+		path: 'client/project/report/result',
+		component: ClientProjectReportResultComponent,
+		canActivate: [authGuard],
+		title: 'Project Report',
 	},
 	{
 		path: '',

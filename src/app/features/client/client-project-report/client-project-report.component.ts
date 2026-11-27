@@ -35,12 +35,8 @@ export class ClientProjectReportComponent implements OnInit {
   endDate: NgbDateStruct = this.toDateStruct(new Date());
 
   loadingProject = false;
-  loadingReport = false;
 
-  message = '';
   errorMessage = '';
-
-  rows: any[] = [];
 
   get projectLabel(): string {
     const name = String(this.project?.name || '').trim();
@@ -102,7 +98,6 @@ export class ClientProjectReportComponent implements OnInit {
     }
 
     this.loadProject();
-    this.loadReport(false);
   }
 
   goBack(): void {
@@ -140,11 +135,12 @@ export class ClientProjectReportComponent implements OnInit {
   }
 
   /**
-   * Mengambil data report sesuai filter tanggal.
-   * @param showMessage tampilkan info "filter applied" (hanya untuk submit manual).
+   * Buka report di tab browser baru. Halaman tab baru hanya berisi
+   * summary + tabel case (component ClientProjectReportResultComponent).
    */
-  loadReport(showMessage = true): void {
+  openReportTab(): void {
     if (!this.projectId) {
+      this.errorMessage = 'Project id is missing in the URL.';
       return;
     }
 
@@ -154,43 +150,27 @@ export class ClientProjectReportComponent implements OnInit {
     }
 
     this.errorMessage = '';
-    this.message = '';
-    this.loadingReport = true;
 
-    // TODO: sambungkan ke endpoint report project setelah API-nya tersedia, contoh:
-    // this.apiService
-    //   .get('/project/report', {
-    //     id: this.projectId,
-    //     startDate: this.toApiDate(this.startDate),
-    //     endDate: this.toApiDate(this.endDate),
-    //   })
-    //   .subscribe({
-    //     next: (response) => {
-    //       this.loadingReport = false;
-    //       this.rows = Array.isArray(response?.data) ? response.data : [];
-    //     },
-    //     error: (error) => {
-    //       this.loadingReport = false;
-    //       this.rows = [];
-    //       this.errorMessage = error?.error?.message || 'Failed to load project report.';
-    //     },
-    //   });
+    const url = this.router.serializeUrl(
+      this.router.createUrlTree(['/client/project/report/result'], {
+        queryParams: {
+          id: this.projectId,
+          startDate: this.toApiDate(this.startDate),
+          endDate: this.toApiDate(this.endDate),
+        },
+      }),
+    );
 
-    // Konten report menyusul, sementara filter hanya divalidasi.
-    this.rows = [];
-    this.loadingReport = false;
-
-    if (showMessage) {
-      this.message = `Filter applied (${this.toApiDate(this.startDate)} to ${this.toApiDate(this.endDate)}). Report content will be added later.`;
-    }
+    // Aplikasi memakai hash routing (<base href="./">), jadi cukup awali '#'.
+    // Tanpa flag 'noopener' supaya tab baru boleh menutup dirinya sendiri
+    // lewat window.close() (tombol "Close Tab"); origin-nya sama, jadi aman.
+    window.open(`#${url}`, '_blank');
   }
 
   resetFilter(): void {
     this.startDate = this.toDateStruct(this.addMonths(new Date(), -1));
     this.endDate = this.toDateStruct(new Date());
-    this.message = '';
     this.errorMessage = '';
-    this.loadReport(false);
   }
 
   trackById(index: number, item: any): any {

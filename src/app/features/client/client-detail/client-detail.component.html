@@ -97,9 +97,9 @@
             <th>Name</th>
             <th>Product</th>
             <th>Start Date</th>
-             <th class="text-end">Ticket Balance</th>
-            
+            <th class="text-end">Ticket Balance</th> 
             <th>Status</th> 
+            <th>Cases</th>
             <th class="text-end">Action</th>
           </tr>
         </thead>
@@ -113,11 +113,11 @@
             <td>{{ row.startDate | date: 'mediumDate' }}</td>
             <td class="text-end font-monospace">{{ row.ticketBalance | number:'1.0-0' }}</td>
             <td>{{ row.status === 1 ? 'Active' : 'Inactive' }}</td>
+            <td>{{ row.totalCases | number:'1.0-0' }}</td>
             <td class="text-end">
               <a class="btn btn-sm btn-outline-primary" [routerLink]="['/client/project/report', row.id]"  
                 rel="noopener" title="Generate Report">Generate Report</a>
-            </td>
-             
+            </td> 
           </tr>
           }
         </tbody>
