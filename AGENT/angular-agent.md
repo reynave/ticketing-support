@@ -1,7 +1,7 @@
 # Agent: Angular 18 Builder — Thinktank Ticketing (Admin Frontend)
 
 > 📌 **Dokumen ini adalah sumber kebenaran (single source of truth) untuk frontend Angular admin (`ng18`).**
-> Terakhir di-sync dengan kode: **17 November 2026** (draft project + draft task + template project relasional + attendance report).
+> Terakhir di-sync dengan kode: **3 Desember 2026** (draft project + draft task + template project relasional + attendance report + verification list scoped ke project team).
 > Jika ada perubahan kode, dokumen ini **wajib** di-update pada sesi yang sama.
 > AI agent lain **tidak perlu membaca ulang isi folder `ng18`** — baca dokumen ini dulu, lalu buka file spesifik hanya jika perlu detail implementasi.
 
@@ -186,7 +186,7 @@ Route terproteksi (children `AdminLayoutComponent`, `canActivate: [authGuard]`):
 | `/cases`, `/cases/:id` | `CaseListComponent`, `CaseDetailComponent` | |
 | `/change-requests`, `/change-requests/:id` | `ChangeRequestListComponent`, `ChangeRequestDetailComponent` | |
 | `/rating` | `RatingListComponent` | |
-| `/verification` | `VerificationListComponent` | |
+| `/verification` | `VerificationListComponent` | Hanya case dari project yang **team-nya melibatkan user login** (`project_users`) — request list mengirim `matchProjectTeam=1`; detail/aksi non-team → `403` |
 | `/report/task` | `TaskReportComponent` | |
 | `/report/cases` | `CaseReportComponent` | |
 | `/report/change-requests` | `CrReportComponent` | |

@@ -186,7 +186,10 @@ export class VerificationListComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
 
     const query: any = {};
-    query['matchUserProduct'] = 1;
+    // Hanya case dari project yang team-nya melibatkan user login (server-side
+    // juga default ON). `matchUserProduct` tidak dipakai lagi di sini supaya
+    // team project jadi satu-satunya penentu data yang tampil.
+    query['matchProjectTeam'] = 1;
     if (this.form.keyword.trim()) {
       query['keyword'] = this.form.keyword.trim();
     }

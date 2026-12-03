@@ -169,11 +169,13 @@ export class ClientProjectReportResultComponent implements OnInit {
           // Endpoint mengembalikan { cases, summary }; tetap dukung bentuk array
           // lama supaya halaman tidak kosong saat backend belum di-deploy.
           const payload = response?.data;
-          this.rows = Array.isArray(payload)
+          const cases = Array.isArray(payload)
             ? payload
             : Array.isArray(payload?.cases)
               ? payload.cases
               : [];
+
+          this.rows = cases.map((row: any) => this.toDisplayRow(row));
           this.summary = Array.isArray(payload?.summary) ? payload.summary : [];
         },
         error: (error) => {
@@ -465,6 +467,20 @@ export class ClientProjectReportResultComponent implements OnInit {
     return letter;
   }
 
+  /**
+   * Lengkapi row dengan versi teks biasa (tanpa tag HTML) untuk kolom
+   * Title / Description / Solution, karena isi kolom tersebut berasal dari
+   * rich text editor (ngx-editor) sehingga masih mengandung tag seperti <p>.
+   */
+  private toDisplayRow(row: any): any {
+    return {
+      ...row,
+      titleText: this.toPlainText(row?.title),
+      descriptionText: this.toPlainText(row?.description),
+      taskSolutionText: this.toPlainText(row?.taskSolution),
+    };
+  }
+
   trackById(index: number, item: any): any {
     return item?.id || index;
   }
@@ -544,11 +560,40 @@ export class ClientProjectReportResultComponent implements OnInit {
     return this.startDate <= this.endDate;
   }
 
-  /** Nilai sel teks: buang baris baru/spasi berlebih agar sel Excel rapi. */
-  private toCellText(value: any): string {
-    return String(value ?? '')
-      .replace(/\s+/g, ' ')
+  /**
+   * Ubah teks rich text (HTML) menjadi teks biasa: tag dibuang, sedangkan
+   * <br> dan akhir paragraf/list dijadikan baris baru agar isi tetap utuh
+   * dan terbaca (mis. "<p>halo</p>" -> "halo").
+   */
+  private toPlainText(value: any): string {
+    const raw = String(value ?? '').replace(/\r\n?/g, '\n').trim();
+
+    if (!raw || !/<[a-z!/][^>]*>/i.test(raw)) {
+      return this.normalizePlainText(raw);
+    }
+
+    const withLineBreaks = raw
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)\s*>/gi, '\n');
+
+    const doc = new DOMParser().parseFromString(withLineBreaks, 'text/html');
+    const text = (doc.body.textContent || '').replace(/\u00a0/g, ' ');
+
+    return this.normalizePlainText(text);
+  }
+
+  /** Rapikan spasi/baris baru sisa hasil pembuangan tag HTML. */
+  private normalizePlainText(value: string): string {
+    return value
+      .replace(/[ \t]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
       .trim();
+  }
+
+  /** Nilai sel teks: buang tag HTML & baris baru/spasi berlebih agar sel Excel rapi. */
+  private toCellText(value: any): string {
+    return this.toPlainText(value).replace(/\s+/g, ' ').trim();
   }
 
   private toNumber(value: any): number {

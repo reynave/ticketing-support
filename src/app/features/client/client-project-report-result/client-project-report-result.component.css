@@ -16,13 +16,15 @@
   overflow: auto;
 }
 
-/* Deskripsi panjang dipotong satu baris; teks lengkap lewat tooltip title. */
-.report-text-clip {
+/*
+ * Description / Solution ditampilkan utuh: teks membungkus ke baris baru
+ * (tag HTML-nya sudah dibuang di component) supaya tidak terpotong.
+ */
+.report-text-wrap {
   display: block;
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 26rem;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* ===== Badge status (dalam tabel) ===== */

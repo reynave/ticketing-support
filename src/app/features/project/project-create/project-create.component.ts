@@ -57,9 +57,9 @@ export class ProjectCreateComponent implements OnDestroy {
   taskModules: any[] = [];
   savingTask = false;
   addTaskGroupId: number | null = null;
-  newTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
+  newTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null, targetCompletationDateTime: null };
   editingTaskId: string | null = null;
-  editTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
+  editTaskForm: any = { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null, targetCompletationDateTime: null };
   draggedDraftTask: any = null;
 
   loadingOptions = false;
@@ -312,7 +312,7 @@ export class ProjectCreateComponent implements OnDestroy {
   }
 
   private defaultDraftTaskForm(): any {
-    return { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null };
+    return { title: '', description: '', ticketCategoryId: null, assignTo: '', productChildId: '', submitDate: null, targetCompletationDateTime: null };
   }
 
   startAddTask(group: any): void {
@@ -363,6 +363,7 @@ export class ProjectCreateComponent implements OnDestroy {
       productChildId: this.newTaskForm.productChildId,
       submitDate: this.newTaskForm.submitDate,
       targetCompletionDate: this.newTaskForm.submitDate,
+      targetCompletationDateTime: this.newTaskForm.targetCompletationDateTime,
     };
 
     this.savingTask = true;
@@ -406,6 +407,24 @@ export class ProjectCreateComponent implements OnDestroy {
     return null;
   }
 
+  /**
+   * Menampilkan tanggal (string SQL `yyyy-MM-dd HH:mm:ss`, Date, atau NgbDateStruct)
+   * sebagai `yyyy-MM-dd`. Nilai kosong / tidak valid ditampilkan sebagai '-'.
+   */
+  formatDateOnly(value: any): string {
+    const parsed = this.toNgbDate(value);
+
+    if (!parsed || !parsed.year || !parsed.month || !parsed.day) {
+      return '-';
+    }
+
+    const yyyy = String(parsed.year).padStart(4, '0');
+    const mm = String(parsed.month).padStart(2, '0');
+    const dd = String(parsed.day).padStart(2, '0');
+
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
   startEditTask(t: any): void {
     this.editingTaskId = String(t?.id || '');
     this.editTaskForm = {
@@ -415,6 +434,7 @@ export class ProjectCreateComponent implements OnDestroy {
       assignTo: String(t?.assignTo || ''),
       productChildId: String(t?.productChildId || ''),
       submitDate: this.toNgbDate(t?.submitDate ?? t?.targetCompletionDate),
+      targetCompletationDateTime: this.toNgbDate(t?.targetCompletationDateTime),
     };
     this.loadTaskModules();
   }
@@ -441,6 +461,7 @@ export class ProjectCreateComponent implements OnDestroy {
       productChildId: this.editTaskForm.productChildId,
       submitDate: this.editTaskForm.submitDate,
       targetCompletionDate: this.editTaskForm.submitDate,
+      targetCompletationDateTime: this.editTaskForm.targetCompletationDateTime,
     };
 
     this.savingTask = true;

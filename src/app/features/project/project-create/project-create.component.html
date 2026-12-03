@@ -357,10 +357,12 @@
                <button ngbNavLink>TASKS</button>
                <ng-template ngbNavContent>
 
+                  <div class="table-responsive">
                   <table class="table border table-sm table-hover mb-0">
                      <thead>
                         <tr> 
                            <th>Submit date</th>
+                           <th>Target Completion Date</th>
                            <th>Title</th>
                            <th>Module</th>
                           
@@ -371,7 +373,7 @@
                      <tbody>
                         @for (group of task; track $index) {
                         <tr class="table-light">
-                           <td colspan="5" class="fw-semibold">{{ group.name }} ({{ group.data?.length || 0 }})</td>
+                           <td colspan="6" class="fw-semibold">{{ group.name }} ({{ group.data?.length || 0 }})</td>
                         </tr>
 
                         @for (t of group.data; track t.id) {
@@ -386,6 +388,17 @@
                                     [(ngModel)]="editTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
                                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
                                     (click)="editTaskDatePicker.toggle()" type="button"></button>
+                              </div>
+                           </td>
+                           <td>
+                              <div class="input-group input-group-sm">
+                                 <input class="form-control form-control-sm" type="text" name="inlineEditTaskTargetDate"
+                                    ngbDatepicker #editTaskTargetDatePicker="ngbDatepicker" readonly
+                                    placeholder="Target completion..."
+                                    [(ngModel)]="editTaskForm.targetCompletationDateTime"
+                                    [ngModelOptions]="{ standalone: true }" />
+                                 <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                                    (click)="editTaskTargetDatePicker.toggle()" type="button"></button>
                               </div>
                            </td>
                            <td>
@@ -425,6 +438,7 @@
                         <tr (dragover)="onDraftTaskDragOver($event)" (drop)="onDraftTaskDrop(t, group, $event)">
                           
                            <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }} </td>
+                           <td>{{ formatDateOnly(t.targetCompletationDateTime) }}</td>
                            <td>{{ t.title }}</td>
                            <td>{{ t.productChildName || '-' }}</td> 
                            <td>{{ t.assignToName || '-' }}</td>
@@ -453,6 +467,17 @@
                                     [(ngModel)]="newTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
                                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
                                     (click)="addTaskDatePicker.toggle()" type="button"></button>
+                              </div>
+                           </td>
+                           <td>
+                              <div class="input-group input-group-sm">
+                                 <input class="form-control form-control-sm" type="text" name="inlineTaskTargetDate"
+                                    ngbDatepicker #addTaskTargetDatePicker="ngbDatepicker" readonly
+                                    placeholder="Target completion..."
+                                    [(ngModel)]="newTaskForm.targetCompletationDateTime"
+                                    [ngModelOptions]="{ standalone: true }" />
+                                 <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                                    (click)="addTaskTargetDatePicker.toggle()" type="button"></button>
                               </div>
                            </td>
                            <td>
@@ -491,7 +516,7 @@
                        
                         } @else {
                         <tr>
-                           <td colspan="5" class="text-center text-muted small">Add new task to this group
+                           <td colspan="6" class="text-center text-muted small">Add new task to this group
                               <a href="javascript:void(0)" class="btn btn-sm btn-light border"
                                  (click)="startAddTask(group)">+ Add task</a>
                            </td>
@@ -500,6 +525,7 @@
                         }
                      </tbody>
                   </table>
+                  </div>
                   @if (!task.length) {
                   <div class="alert alert-warning my-2 text-center">
                      <h5>No draft tasks yet. Please select a Group Phase to add tasks.</h5>

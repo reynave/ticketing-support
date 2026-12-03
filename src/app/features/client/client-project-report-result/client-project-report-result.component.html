@@ -104,14 +104,14 @@
             <td>{{ row.productChild || '-' }}</td>
             <td>{{ row.category || '-' }}</td>
             <td>
-              <div class="fw-semibold">{{ row.title || '-' }}</div>
-              @if (row.description) {
-              <small class="text-muted report-text-clip" [title]="row.description">{{ row.description }}</small>
+              <div class="fw-semibold">{{ row.titleText || '-' }}</div>
+              @if (row.descriptionText) {
+              <small class="text-muted report-text-wrap">{{ row.descriptionText }}</small>
               }
             </td>
             <td>
-              @if (row.taskSolution) {
-              <small class="text-muted report-text-clip" [title]="row.taskSolution">{{ row.taskSolution }}</small>
+              @if (row.taskSolutionText) {
+              <small class="text-muted report-text-wrap">{{ row.taskSolutionText }}</small>
               } @else {
               <span class="text-muted">-</span>
               }

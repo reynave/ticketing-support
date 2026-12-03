@@ -6,7 +6,7 @@
     <div>
       <div class="page-title">Verification</div>
       <div class="page-subtitle">
-        Daftar case yang menunggu verifikasi client (ticketStatusId = 400).
+        Daftar case yang menunggu verifikasi client (ticketStatusId = 400) dari project yang team-nya melibatkan Anda.
       </div>
     </div>
     <button type="button" class="btn btn-sm btn-outline-secondary" (click)="back()">
@@ -107,7 +107,7 @@
       Loading verification data...
     </div>
     } @else if (!rows.length) {
-    <div class="text-muted">No case waiting for verification.</div>
+    <div class="text-muted">No case waiting for verification in projects you are involved in.</div>
     } @else {
    
     <div class="table-responsive">
