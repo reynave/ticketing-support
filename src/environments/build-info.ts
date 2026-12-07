@@ -1,3 +1,3 @@
 export const buildInfo = {
-  buildCode: '2612031818',
+  buildCode: '2612072308',
 };

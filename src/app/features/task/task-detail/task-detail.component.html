@@ -282,22 +282,36 @@
                 [(ngModel)]="formModel.title" [readonly]="formMode === 'view'" required />
             </div>
             <div class="px-2 mb-3">
-              <label class="form-label small fw-semibold" for="detail-task-description">Description <span
-                  class="text-danger">*</span></label>
+              <label class="form-label small fw-semibold d-flex align-items-center gap-2">
+                <span>Description <span class="text-danger">*</span></span>
+                @if (canUpdate && !isTaskClosed) {
+                <a href="javascript:;" class="small ms-auto text-decoration-none"
+                  (click)="openDescriptionEditor(descriptionEditorModal)">
+                  <i class="bi bi-pencil-square"></i> Edit
+                </a>
+                }
+              </label>
 
-              @if (formMode === 'view') {
-              <div class="form-control" (click)="startEdit()"
-              [innerHtml]="formModel.description" style="min-height: 100px;"></div>
-              }
-              @else{
-              <div class="NgxEditor__Wrapper">
-                <ngx-editor-menu [editor]="editor1" [toolbar]="toolbar"> </ngx-editor-menu>
-                <ngx-editor [editor]="editor1" name="description" [(ngModel)]="formModel.description"
-                  [placeholder]="'Type here...'"></ngx-editor>
+              <!-- Hanya HTML yang sudah dipublish yang tampil di halaman.
+                   Klik area ini untuk membuka modal editor (autosave draft). -->
+              <div class="rich-content-published border rounded p-2"
+                [class.rich-content-clickable]="canUpdate && !isTaskClosed"
+                [attr.role]="canUpdate && !isTaskClosed ? 'button' : null"
+                [attr.tabindex]="canUpdate && !isTaskClosed ? 0 : null"
+                [title]="canUpdate && !isTaskClosed ? 'Klik untuk mengedit description' : ''"
+                (click)="openDescriptionEditor(descriptionEditorModal)"
+                (keydown.enter)="openDescriptionEditor(descriptionEditorModal)">
+                @if (hasPublishedDescription) {
+                <div [innerHTML]="formModel.description"></div>
+                } @else {
+                <span class="text-muted small">
+                  Belum ada description yang dipublish.
+                  @if (canUpdate && !isTaskClosed) {
+                  Klik untuk mulai menulis.
+                  }
+                </span>
+                }
               </div>
-              }
-
-
             </div>
 
           </div>
@@ -405,17 +419,36 @@
         <div class="card-body">
 
           <div class="mb-3">
-            <label class="form-label small fw-semibold" for="detail-task-solution">Task Solution</label>
-            @if (formMode === 'view' ) {
-            <div class="form-control" [innerHtml]="formModel.taskSolution" (click)="startEdit()" style="min-height: 100px;"></div>
-            }
-            @else{
-            <div class="NgxEditor__Wrapper">
-              <ngx-editor-menu [editor]="editor2" [toolbar]="toolbar"> </ngx-editor-menu>
-              <ngx-editor [editor]="editor2" name="taskSolution" [(ngModel)]="formModel.taskSolution"
-                [placeholder]="'Type here...'"></ngx-editor>
+            <label class="form-label small fw-semibold d-flex align-items-center gap-2">
+              <span>Task Solution</span>
+              @if (canUpdate && !isTaskClosed) {
+              <a href="javascript:;" class="small ms-auto text-decoration-none"
+                (click)="openTaskSolutionEditor(taskSolutionEditorModal)">
+                <i class="bi bi-pencil-square"></i> Edit
+              </a>
+              }
+            </label>
+
+            <!-- Hanya HTML yang sudah dipublish yang tampil di halaman.
+                 Klik area ini untuk membuka modal editor (autosave draft). -->
+            <div class="rich-content-published border rounded p-2"
+              [class.rich-content-clickable]="canUpdate && !isTaskClosed"
+              [attr.role]="canUpdate && !isTaskClosed ? 'button' : null"
+              [attr.tabindex]="canUpdate && !isTaskClosed ? 0 : null"
+              [title]="canUpdate && !isTaskClosed ? 'Klik untuk mengedit task solution' : ''"
+              (click)="openTaskSolutionEditor(taskSolutionEditorModal)"
+              (keydown.enter)="openTaskSolutionEditor(taskSolutionEditorModal)">
+              @if (hasPublishedTaskSolution) {
+              <div [innerHTML]="formModel.taskSolution"></div>
+              } @else {
+              <span class="text-muted small">
+                Belum ada task solution yang dipublish.
+                @if (canUpdate && !isTaskClosed) {
+                Klik untuk mulai menulis.
+                }
+              </span>
+              }
             </div>
-            }
           </div>
 
         </div>
@@ -675,5 +708,69 @@
       </div>
     </form>
   </ng-template>
+
+  <!-- Modal editor Description: draft di-autosave, halaman hanya menampilkan hasil publish. -->
+  <ng-template #descriptionEditorModal let-modal>
+    <div class="modal-header py-2">
+      <strong class="modal-title">Description — Task {{ taskId }}</strong>
+      <button type="button" class="btn-close" aria-label="Close"
+        (click)="closeDescriptionEditor(modal, descriptionEditor)"></button>
+    </div>
+
+    <div class="modal-body">
+      <app-rich-content-editor #descriptionEditor [ticketId]="taskId" field="description" [editable]="true"
+        [autoSave]="true" [showActions]="false" [canPublish]="canUpdate && !isTaskClosed"
+        [initialHtml]="formModel.description" (published)="onDescriptionPublished($event, modal)">
+      </app-rich-content-editor>
+    </div>
+
+    <div class="modal-footer py-2">
+      <span class="me-auto small text-muted">Perubahan tersimpan otomatis sebagai draft.</span>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="descriptionEditor.publishing"
+        (click)="closeDescriptionEditor(modal, descriptionEditor)">
+        Close
+      </button>
+      <button type="button" class="btn btn-primary btn-sm"
+        [disabled]="descriptionEditor.saving || descriptionEditor.publishing || !canUpdate || isTaskClosed"
+        (click)="publishDescription(descriptionEditor)">
+        @if (descriptionEditor.publishing) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        Publish
+      </button>
+    </div>
+  </ng-template>
+  <!-- Modal editor Task Solution: konsep sama dengan Description (autosave draft + Publish). -->
+  <ng-template #taskSolutionEditorModal let-modal>
+    <div class="modal-header py-2">
+      <strong class="modal-title">Task Solution — Task {{ taskId }}</strong>
+      <button type="button" class="btn-close" aria-label="Close"
+        (click)="closeTaskSolutionEditor(modal, taskSolutionEditor)"></button>
+    </div>
+
+    <div class="modal-body">
+      <app-rich-content-editor #taskSolutionEditor [ticketId]="taskId" field="taskSolution" [editable]="true"
+        [autoSave]="true" [showActions]="false" [canPublish]="canUpdate && !isTaskClosed"
+        [initialHtml]="formModel.taskSolution" (published)="onTaskSolutionPublished($event, modal)">
+      </app-rich-content-editor>
+    </div>
+
+    <div class="modal-footer py-2">
+      <span class="me-auto small text-muted">Perubahan tersimpan otomatis sebagai draft.</span>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="taskSolutionEditor.publishing"
+        (click)="closeTaskSolutionEditor(modal, taskSolutionEditor)">
+        Close
+      </button>
+      <button type="button" class="btn btn-primary btn-sm"
+        [disabled]="taskSolutionEditor.saving || taskSolutionEditor.publishing || !canUpdate || isTaskClosed"
+        (click)="publishTaskSolution(taskSolutionEditor)">
+        @if (taskSolutionEditor.publishing) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        Publish
+      </button>
+    </div>
+  </ng-template>
+
   }
 </div>

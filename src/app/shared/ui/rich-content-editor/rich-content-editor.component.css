@@ -1,0 +1,75 @@
+.rich-editor-holder {
+  min-height: 180px;
+}
+
+.content-preview {
+  min-height: 100px;
+  cursor: text;
+}
+
+/* Editor.js v2.30 memakai "narrow mode" saat holder < 650px dan mendorong
+   tombol +/gear ke kanan. Kita paksa rail toolbar ke KIRI (sama dengan demo
+   `editor-test/index.html`). Selector di-scope ke host karena DOM Editor.js
+   dibuat di runtime (bukan oleh template Angular). */
+@media (min-width: 651px) {
+  :host ::ng-deep .codex-editor--narrow .codex-editor__redactor {
+    margin-left: 60px;
+    margin-right: 0;
+  }
+
+  :host ::ng-deep .codex-editor--narrow .ce-toolbar__content {
+    margin-left: 60px;
+    margin-right: 0;
+    max-width: calc(100% - 60px);
+  }
+
+  :host ::ng-deep .codex-editor--narrow .ce-toolbar__actions {
+    right: 100%;
+    left: auto;
+  }
+
+  :host ::ng-deep .codex-editor--narrow .ce-toolbar__plus {
+    left: auto;
+  }
+
+  :host ::ng-deep .codex-editor--narrow .ce-toolbox .ce-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
+@media (min-width: 1400px) {
+  :host ::ng-deep .codex-editor .codex-editor__redactor {
+    margin-left: 60px;
+    margin-right: 0;
+  }
+
+  :host ::ng-deep .codex-editor .ce-toolbar__content {
+    margin-left: 60px;
+    margin-right: 0;
+    max-width: calc(100% - 60px);
+  }
+
+  :host ::ng-deep .codex-editor .ce-toolbar__actions {
+    right: 100%;
+    left: auto;
+  }
+
+  :host ::ng-deep .codex-editor .ce-toolbar__plus {
+    left: auto;
+  }
+
+  :host ::ng-deep .codex-editor .ce-toolbox .ce-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
+:host ::ng-deep .codex-editor {
+  z-index: 1;
+}
+
+:host ::ng-deep .ce-block__content,
+:host ::ng-deep .ce-toolbar__content {
+  max-width: 100%;
+}

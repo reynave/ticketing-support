@@ -30,6 +30,11 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CountdownComponent } from './countdown.component';
 import { CaseCreateTaskModalComponent } from '../../../core/components/case-create-task-modal/case-create-task-modal.component';
 import { SocketNotificationService } from '../../../core/services/socket-notification.service';
+import {
+  RichContentEditorComponent,
+  RichContentField,
+  RichContentPublishedEvent,
+} from '../../../shared/ui/rich-content-editor/rich-content-editor.component';
 @Component({
   selector: 'app-case-detail',
   standalone: true,
@@ -41,6 +46,7 @@ import { SocketNotificationService } from '../../../core/services/socket-notific
     CountdownComponent,
     CaseCreateTaskModalComponent,
     RouterLink,
+    RichContentEditorComponent,
   ],
   templateUrl: './case-detail.component.html',
   styleUrl: './case-detail.component.css',
@@ -85,8 +91,8 @@ export class CaseDetailComponent implements OnInit, OnDestroy {
     return Number(this.task?.ticketStatusId ?? 0) >= 900;
   }
 
-  editor1: any = null;
-  editor2: any = null;
+  // Description & Case Solution tidak lagi memakai ngx-editor: keduanya
+  // memakai RichContentEditorComponent (Editor.js) di dalam modal.
   editor3: any = null;
 
   toolbar: Toolbar = [
@@ -117,6 +123,10 @@ export class CaseDetailComponent implements OnInit, OnDestroy {
 ticketStatusName : string = '';
   formMode: 'view' | 'edit' = 'view';
   message = '';
+
+  /** Ref modal rich content (Description & Case Solution) supaya tidak dobel. */
+  private descriptionModalRef: any = null;
+  private taskSolutionModalRef: any = null;
 
   errorMessage: string | null = null;
   warningMessage: string | null = null;
@@ -176,8 +186,6 @@ ticketStatusName : string = '';
     }
 
     this.me = this.authService.decodeToken();
-    this.editor1 = new Editor();
-    this.editor2 = new Editor();
     this.editor3 = new Editor();
     this.taskId = String(this.route.snapshot.paramMap.get('id') || '').trim();
 
@@ -191,9 +199,7 @@ ticketStatusName : string = '';
     this.loadRelatedTasks();
   }
   ngOnDestroy(): void {
-    this.editor1.destroy();
-    this.editor2.destroy();
-    this.editor3.destroy();
+    this.editor3?.destroy();
   }
   goBack(): void {
     history.back();
@@ -586,6 +592,172 @@ allowVerification : number = 0;
     const value = (event.target as HTMLSelectElement).value;
     //  console.log('selected value:', value);
     // console.log('dari ngModel:', this.formModel.ticketStatusId);
+  }
+
+  /** Edit rich content hanya untuk user ber-izin update pada case yang belum closed. */
+  get canEditContent(): boolean {
+    return this.canUpdate && !this.isCaseClosed && !!this.taskId;
+  }
+
+  /** true bila kolom `description` (HTML publish) sudah berisi konten. */
+  get hasPublishedDescription(): boolean {
+    return String(this.formModel?.description || '').trim().length > 0;
+  }
+
+  /** true bila kolom `taskSolution` (HTML publish) sudah berisi konten. */
+  get hasPublishedTaskSolution(): boolean {
+    return String(this.formModel?.taskSolution || '').trim().length > 0;
+  }
+
+  onContentPublished(
+    field: RichContentField,
+    event: RichContentPublishedEvent,
+  ): void {
+    const html = String(event?.html || '');
+
+    // Kolom lama (description/taskSolution) sekarang berisi HTML publish.
+    // Nilai ini tetap disimpan di formModel agar PUT /cases/:id tidak
+    // menimpanya dengan string kosong saat field lain disimpan.
+    if (field === 'description') {
+      this.formModel.description = html;
+      if (this.task) {
+        this.task.description = html;
+      }
+    } else {
+      this.formModel.taskSolution = html;
+      if (this.task) {
+        this.task.taskSolution = html;
+      }
+    }
+
+    this.message = 'Content published.';
+  }
+
+  // ------------------------------------------------------- rich content modal
+  // Description & Case Solution: halaman hanya menampilkan HTML publish,
+  // sedangkan editor Editor.js ada di modal (draft autosave + tombol Publish).
+
+  private get hasOpenContentModal(): boolean {
+    return !!this.descriptionModalRef || !!this.taskSolutionModalRef;
+  }
+
+  private openRichContentModal(content: any): any {
+    const modalRef = this.modalService.open(content, {
+      size: 'xl',
+      scrollable: true,
+      // Tinggi dialog 95% layar + body scroll: style global di src/styles.css
+      // (.modal-dialog.rich-content-modal-dialog), karena .modal-dialog dibuat
+      // oleh ng-bootstrap di luar komponen ini.
+      modalDialogClass: 'rich-content-modal-dialog',
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    const release = () => this.releaseRichContentModalRef(modalRef);
+    modalRef.result.then(release, release);
+
+    return modalRef;
+  }
+
+  private releaseRichContentModalRef(modalRef: any): void {
+    if (this.descriptionModalRef === modalRef) {
+      this.descriptionModalRef = null;
+    }
+
+    if (this.taskSolutionModalRef === modalRef) {
+      this.taskSolutionModalRef = null;
+    }
+  }
+
+  /** Tutup modal setelah draft yang tertunda ikut disimpan. */
+  private async closeRichContentModal(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    try {
+      await editor?.flushPendingAutoSave();
+    } finally {
+      modal?.close('closed');
+    }
+  }
+
+  /** Publish dipicu dari footer modal; modal ditutup oleh `on*Published`. */
+  private publishRichContent(editor?: RichContentEditorComponent): void {
+    if (!editor || !this.canEditContent) {
+      return;
+    }
+
+    void editor.publish();
+  }
+
+  private handleContentModalPublished(
+    field: RichContentField,
+    event: RichContentPublishedEvent,
+    modal: any,
+  ): void {
+    this.onContentPublished(field, event);
+    modal?.close('published');
+  }
+
+  /**
+   * Description di halaman hanya menampilkan HTML publish.
+   * Klik preview membuka modal editor (draft di-autosave, publish manual).
+   */
+  openDescriptionEditor(content: any): void {
+    if (this.hasOpenContentModal || !this.canEditContent) {
+      return;
+    }
+
+    this.descriptionModalRef = this.openRichContentModal(content);
+  }
+
+  async closeDescriptionEditor(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    await this.closeRichContentModal(modal, editor);
+    this.descriptionModalRef = null;
+  }
+
+  publishDescription(editor?: RichContentEditorComponent): void {
+    this.publishRichContent(editor);
+  }
+
+  onDescriptionPublished(
+    event: RichContentPublishedEvent,
+    modal: any,
+  ): void {
+    this.handleContentModalPublished('description', event, modal);
+    this.descriptionModalRef = null;
+  }
+
+  /** Case Solution memakai pola yang sama dengan Description. */
+  openTaskSolutionEditor(content: any): void {
+    if (this.hasOpenContentModal || !this.canEditContent) {
+      return;
+    }
+
+    this.taskSolutionModalRef = this.openRichContentModal(content);
+  }
+
+  async closeTaskSolutionEditor(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    await this.closeRichContentModal(modal, editor);
+    this.taskSolutionModalRef = null;
+  }
+
+  publishTaskSolution(editor?: RichContentEditorComponent): void {
+    this.publishRichContent(editor);
+  }
+
+  onTaskSolutionPublished(
+    event: RichContentPublishedEvent,
+    modal: any,
+  ): void {
+    this.handleContentModalPublished('taskSolution', event, modal);
+    this.taskSolutionModalRef = null;
   }
 
   getHours() {

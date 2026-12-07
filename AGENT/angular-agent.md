@@ -182,8 +182,8 @@ Route terproteksi (children `AdminLayoutComponent`, `canActivate: [authGuard]`):
 | `/projects` | `ProjectListComponent` | |
 | `/project/create/:id` | `ProjectCreateComponent` | Buat/publish project dari draft (`presence=4` → `1`) |
 | `/project/:id` | `ProjectDetailComponent` | |
-| `/tasks`, `/tasks/:id` | `TaskListComponent`, `TaskDetailComponent` | |
-| `/cases`, `/cases/:id` | `CaseListComponent`, `CaseDetailComponent` | |
+| `/tasks`, `/tasks/:id` | `TaskListComponent`, `TaskDetailComponent` | `description` & `taskSolution` tampil **hanya HTML publish** (klik → modal `RichContentEditorComponent`, draft autosave, publish manual) |
+| `/cases`, `/cases/:id` | `CaseListComponent`, `CaseDetailComponent` | `description` & `taskSolution` (Case Solution) publish-only: klik preview → modal `RichContentEditorComponent` (draft autosave, publish manual) |
 | `/change-requests`, `/change-requests/:id` | `ChangeRequestListComponent`, `ChangeRequestDetailComponent` | |
 | `/rating` | `RatingListComponent` | |
 | `/verification` | `VerificationListComponent` | Hanya case dari project yang **team-nya melibatkan user login** (`project_users`) — request list mengirim `matchProjectTeam=1`; detail/aksi non-team → `403` |
@@ -318,6 +318,7 @@ Contoh endpoint yang dipanggil frontend:
 - Draft task: `GET/POST /project/draftTasks`, `PUT /project/draftTasks/reorder`, `PUT/DELETE /project/draftTasks/:id`
 - Project template: `GET /project/templates`, `POST /project/:id/template` (save-as-template), `POST /project/template/:id/instantiate` (buat draft baru dari template), `POST /project/:id/apply-template/:templateId` (apply template ke draft yang ada), `DELETE /project/template/:id`
 - Transaksi: `/tasks`, `/cases`, `/change-requests` (+ `/:id`, `/:id/logs`, `/:id/tasks`, `/:id/submitInProgress`, `/:id/submitVerification`)
+- Rich content Task (Editor.js): `GET/PUT /ticket/:id/content/:field`, `POST /ticket/:id/content/:field/publish`, `POST /ticket/:id/content/:field/image` (`field` = `description` \| `taskSolution`)
 - Master: `/master/:masterKey` (+ `/:id`), `/master/industry`, `/master/module`, `/master/user-access-right`, `/master/searchTickets`, `/master/loadbBadge`
 - Attendance: `GET /attendance`, `GET /attendance/dashboard`, `GET /attendance/summary`
 - Upload: `POST /upload` (multipart/form-data)
@@ -327,6 +328,64 @@ Pola save di halaman transaksi (Case/CR/Task):
 2. Simpan via `apiService.put/post(...)`, lalu `loadTaskDetail()` ulang.
 3. Setelah sukses → `socketNotificationService.emitReloadAction()` agar halaman/user lain ikut refresh.
 
+### Rich Content Editor.js — `shared/ui/rich-content-editor`
+
+`RichContentEditorComponent` (standalone) dipakai di `/tasks/:id` **dan** `/cases/:id` untuk `description` **dan** `taskSolution` (Case Solution) — keduanya lewat modal: halaman hanya merender HTML publish.
+
+- **Input**: `ticketId` (required), `field` (`description` | `taskSolution`, required), `editable` (mode lihat vs edit), `canPublish`, `initialHtml` (fallback HTML publish dari parent), `placeholder`, `autoSave` (default `false`), `autoSaveDelay` (default `1500` ms), `showActions` (default `true`; `false` = sembunyikan tombol Save draft/Publish bawaan).
+- **Output**: `published` `{ field, json, html }`, `draftSaved` `{ field, json }`, `editRequested` (klik area preview → parent `startEdit()`).
+- **Method publik**: `saveDraft({ silent? })`, `publish()`, `flushPendingAutoSave()` (menyimpan draft tertunda; dipanggil parent sebelum menutup modal).
+- **Load**: `GET /ticket/:id/content/:field` → JSON di-render ke Editor.js (bila ada); mode lihat memakai `html` publish (`[innerHTML]`, sehingga iframe embed dibuang sanitizer Angular).
+- **Save draft** → `PUT /ticket/:id/content/:field` body `{ json }`; server set `*Published = 0` dan **tidak** mengubah HTML publish.
+- **Autosave** (`autoSave = true`): `onChange` Editor.js di-debounce (`autoSaveDelay`), status tampil di header (`Menunggu autosave...` → `Menyimpan draft...` → `Draft tersimpan otomatis`). Autosave hanya menyimpan **draft**; publish tetap manual.
+- **Publish** → save draft lalu `POST /ticket/:id/content/:field/publish`; server render + sanitize, parent memperbarui `formModel.description`/`taskSolution` dengan `html` hasil publish.
+- **Image tool** upload ke `POST /ticket/:id/content/:field/image` (multipart field `image`, max 5MB); server membalas `{ data: { url } }`, komponen mengubahnya jadi `{ success: 1, file: { url } }` untuk Editor.js.
+- Config tool ada di `editorjs-tools.config.ts` (versi dipin di `package.json`: `@editorjs/editorjs@2.30.7` + tools). Tool tanpa deklarasi tipe dideklarasikan di `editorjs-tools.d.ts`.
+- Editor diinisialisasi **lazy** saat pertama masuk mode edit (holder selalu ada tapi `d-none` saat mode lihat) agar pengukuran lebar Editor.js benar; di modal ada `setTimeout` satu tick sebelum init.
+
+**Pola modal di `/tasks/:id` & `/cases/:id` (description & taskSolution)** — halaman **tidak** menampilkan editor, hanya HTML publish. Keduanya memakai pola identik, hanya nama field/method berbeda (`Description*` vs `TaskSolution*`). Method dipakai berpasangan:
+
+| Bagian | `description` | `taskSolution` |
+|---|---|---|
+| Buka modal | `openDescriptionEditor(tpl)` | `openTaskSolutionEditor(tpl)` |
+| Tutup (flush draft) | `closeDescriptionEditor(modal, editor)` | `closeTaskSolutionEditor(modal, editor)` |
+| Publish | `publishDescription(editor)` | `publishTaskSolution(editor)` |
+| Setelah publish | `onDescriptionPublished($event, modal)` | `onTaskSolutionPublished($event, modal)` |
+
+```html
+<!-- preview: hanya html publish, klik -> modal -->
+<div class="rich-content-published border rounded p-2"
+     (click)="openDescriptionEditor(descriptionEditorModal)"
+     [innerHTML]="formModel.description"></div>
+
+<ng-template #descriptionEditorModal let-modal>
+  <div class="modal-body">
+    <app-rich-content-editor #descriptionEditor [ticketId]="taskId" field="description"
+      [editable]="true" [autoSave]="true" [showActions]="false"
+      [canPublish]="canUpdate && !isTaskClosed" [initialHtml]="formModel.description"
+      (published)="onDescriptionPublished($event, modal)"></app-rich-content-editor>
+  </div>
+  <div class="modal-footer">
+    <button type="button" (click)="closeDescriptionEditor(modal, descriptionEditor)">Close</button>
+    <button type="button" (click)="publishDescription(descriptionEditor)">Publish</button>
+  </div>
+</ng-template>
+```
+
+- `open*Editor(tpl)` → `openRichContentModal(tpl)` = `NgbModal.open(tpl, { size: 'xl', scrollable: true, modalDialogClass: 'rich-content-modal-dialog', backdrop: 'static', keyboard: false })`; hanya jika `canUpdate && !isTaskClosed` (task) / `canEditContent` (case) dan tidak ada modal rich-content lain yang terbuka (`hasOpenContentModal`).
+  - `scrollable: true` → class `.modal-dialog-scrollable` (header/footer tetap, body yang scroll).
+  - `modalDialogClass: 'rich-content-modal-dialog'` → dialog setinggi **95vh** (`.modal-content` 100%, margin atas/bawah 2.5vh). Style-nya **global** di `src/styles.css` karena `.modal-dialog` dibuat ng-bootstrap di luar komponen, jadi component CSS tidak menjangkaunya.
+- `close*Editor(modal, editor)` → `await editor.flushPendingAutoSave()` lalu `modal.close()`.
+- `on*Published(event, modal)` → parent `onContentPublished(field, event)` (update `formModel`/`task`) & `modal.close()`.
+- Setelah publish, `formModel.description`/`formModel.taskSolution` berisi HTML publish → preview di halaman langsung berubah; draft yang belum dipublish **tidak** muncul di halaman.
+- ⚠️ Jangan kirim `description`/`taskSolution` kosong ke legacy `PUT /ticket/:id` — server menulis kedua kolom itu **tanpa syarat** (HTML publish akan terhapus).
+
+**Pola yang sama di `/cases/:id`** — `CaseDetailComponent` memakai pasangan method identik (`openDescriptionEditor` / `closeDescriptionEditor` / `publishDescription` / `onDescriptionPublished`, dan versi `TaskSolution`), helper modal privat yang sama (`hasOpenContentModal`, `openRichContentModal`, `closeRichContentModal`, `publishRichContent`, `handleContentModalPublished`), dan `<ng-template #descriptionEditorModal>` / `<ng-template #taskSolutionEditorModal>`. Bedanya hanya gate-nya: getter `canEditContent` (= `this.canUpdate && !this.isCaseClosed && !!this.taskId`) dipakai untuk link Edit, class klik, `[canPublish]`, dan tombol Publish.
+
+- NgxEditor (`editor1`/`editor2`) sudah **dihapus** dari `case-detail`; tinggal `editor3` untuk Description di modal Add Activity. Jangan menambah `ngx-editor` untuk description/case solution — pakai modal rich content.
+- Endpoint-nya tetap `/ticket/:id/content/:field` (case adalah ticket `ticketTypeId = 2`); **tidak ada** endpoint khusus `/cases/:id/content`. Route itu hanya butuh bearer token, jadi user modul Case (5006) bisa memakainya.
+- ⚠️ `updateTask()` di `case-detail` juga mengirim `description`/`taskSolution` ke legacy `PUT /cases/:id`; `onContentPublished` menulis HTML publish ke `formModel` + `task` supaya nilai itu tidak kosong saat Save.
+
 ---
 
 ## Known Issues & Risiko
@@ -334,6 +393,7 @@ Pola save di halaman transaksi (Case/CR/Task):
 | Level | Isu | Lokasi |
 |---|---|---|
 | 🔴 Tinggi | `upload.service.ts` **hardcode** `apiUrl = 'http://localhost:3000'` (bukan `environment.apiBaseUrl`) | `case-detail`, `change-request-detail`, `task-detail` |
+| 🟡 Sedang | `updateTask` mengirim `description`/`taskSolution` apa adanya (server menulis tanpa syarat) — jangan pernah kirim nilai kosong | `task-detail.component.ts`, `case-detail.component.ts` (`updateTask`) |
 | 🟡 Sedang | `AppComponent` auto-reload tiap 55 menit (`window.location.reload()`) | `app.component.ts` |
 | 🟡 Sedang | Unit test belum ada (hanya 3 `.spec.ts`: logout, relogin, not-found) | seluruh app |
 | 🟡 Sedang | Access right belum tuntas di beberapa modul (Rating, Login History, Contacts) | `AGENT/access-right-usage.md` |

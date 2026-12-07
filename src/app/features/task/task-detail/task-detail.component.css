@@ -34,6 +34,26 @@
 .font-strong{
   font-weight: bolder;;
 }
+
+/* Preview rich content (description / task solution) — publish-only, klik membuka modal editor. */
+.rich-content-published {
+  min-height: 60px;
+  background-color: #ffffff;
+}
+
+.rich-content-published.rich-content-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.rich-content-published.rich-content-clickable:hover {
+  border-color: var(--primary) !important;
+}
+
+.rich-content-published.rich-content-clickable:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 0.2rem var(--primary-ring);
+}
  
 
 .mychecklist input {

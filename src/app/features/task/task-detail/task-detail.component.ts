@@ -21,6 +21,11 @@ import {
 } from '@ng-bootstrap/ng-bootstrap';
 import { UploadedFile, UploadResponse } from './upload.model';
 import { HttpClient, HttpEventType } from '@angular/common/http';
+import {
+  RichContentEditorComponent,
+  RichContentField,
+  RichContentPublishedEvent,
+} from '../../../shared/ui/rich-content-editor/rich-content-editor.component';
 interface UploadRow {
   files: File[];
   previews: string[];
@@ -38,6 +43,7 @@ import { SocketNotificationService } from '../../../core/services/socket-notific
     NgbDatepickerModule,
     NgbToastModule,
     RouterLink,
+    RichContentEditorComponent,
   ],
   templateUrl: './task-detail.component.html',
   styleUrl: './task-detail.component.css',
@@ -82,8 +88,6 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
     return Number(this.task?.ticketStatusId ?? 0) >= 900;
   }
 
-  editor1: any = null;
-  editor2: any = null;
   editor3: any = null;
 
   toolbar: Toolbar = [
@@ -135,6 +139,9 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   templateError = '';
   templateModalRef: any = null;
 
+  descriptionModalRef: any = null;
+  taskSolutionModalRef: any = null;
+
   descriptionLog: string = '';
   starDateTime = {
     year: new Date().getFullYear(),
@@ -167,8 +174,6 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
     }
 
     this.me = this.authService.decodeToken();
-    this.editor1 = new Editor();
-    this.editor2 = new Editor();
     this.editor3 = new Editor();
     this.taskId = String(this.route.snapshot.paramMap.get('id') || '').trim();
 
@@ -182,8 +187,6 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
     this.loadChecklist();
   }
   ngOnDestroy(): void {
-    this.editor1.destroy();
-    this.editor2.destroy();
     this.editor3.destroy();
   }
   goBack(): void {
@@ -671,6 +674,158 @@ actualCompletionDate : string = '';
     console.log('dari ngModel:', this.formModel.ticketStatusId);
   }
 
+  onContentPublished(field: RichContentField, event: RichContentPublishedEvent): void {
+    const html = String(event?.html || '');
+
+    // Kolom lama (description/taskSolution) sekarang berisi HTML publish.
+    // Simpan nilainya di formModel agar legacy PUT /ticket/:id tidak menimpanya
+    // dengan string kosong saat field lain disimpan.
+    if (field === 'description') {
+      this.formModel.description = html;
+      if (this.task) {
+        this.task.description = html;
+      }
+    } else {
+      this.formModel.taskSolution = html;
+      if (this.task) {
+        this.task.taskSolution = html;
+      }
+    }
+
+    this.message = 'Content published.';
+  }
+
+  /** true bila kolom `description` (HTML publish) sudah berisi konten. */
+  get hasPublishedDescription(): boolean {
+    return String(this.formModel?.description || '').trim().length > 0;
+  }
+
+  /** true bila kolom `taskSolution` (HTML publish) sudah berisi konten. */
+  get hasPublishedTaskSolution(): boolean {
+    return String(this.formModel?.taskSolution || '').trim().length > 0;
+  }
+
+  // ------------------------------------------------------- rich content modal
+  // Description & Task Solution: halaman hanya menampilkan HTML publish,
+  // sedangkan editor Editor.js ada di modal (draft autosave + tombol Publish).
+
+  private get hasOpenContentModal(): boolean {
+    return !!this.descriptionModalRef || !!this.taskSolutionModalRef;
+  }
+
+  private openRichContentModal(content: any): any {
+    const modalRef = this.modalService.open(content, {
+      size: 'xl',
+      scrollable: true,
+      // Tinggi dialog 95% layar + body scroll: style global di src/styles.css
+      // (.modal-dialog.rich-content-modal-dialog), karena .modal-dialog dibuat
+      // oleh ng-bootstrap di luar komponen ini.
+      modalDialogClass: 'rich-content-modal-dialog',
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    const release = () => this.releaseRichContentModalRef(modalRef);
+    modalRef.result.then(release, release);
+
+    return modalRef;
+  }
+
+  private releaseRichContentModalRef(modalRef: any): void {
+    if (this.descriptionModalRef === modalRef) {
+      this.descriptionModalRef = null;
+    }
+
+    if (this.taskSolutionModalRef === modalRef) {
+      this.taskSolutionModalRef = null;
+    }
+  }
+
+  /** Tutup modal setelah draft yang tertunda ikut disimpan. */
+  private async closeRichContentModal(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    try {
+      await editor?.flushPendingAutoSave();
+    } finally {
+      modal?.close('closed');
+    }
+  }
+
+  /** Publish dipicu dari footer modal; modal ditutup oleh `on*Published`. */
+  private publishRichContent(editor?: RichContentEditorComponent): void {
+    if (!editor || !this.canUpdate || this.isTaskClosed) {
+      return;
+    }
+
+    void editor.publish();
+  }
+
+  private handleContentModalPublished(
+    field: RichContentField,
+    event: RichContentPublishedEvent,
+    modal: any,
+  ): void {
+    this.onContentPublished(field, event);
+    modal?.close('published');
+  }
+
+  /**
+   * Description di halaman hanya menampilkan HTML publish.
+   * Klik preview membuka modal editor (draft di-autosave, publish manual).
+   */
+  openDescriptionEditor(content: any): void {
+    if (this.hasOpenContentModal || !this.task || !this.canUpdate || this.isTaskClosed) {
+      return;
+    }
+
+    this.descriptionModalRef = this.openRichContentModal(content);
+  }
+
+  async closeDescriptionEditor(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    await this.closeRichContentModal(modal, editor);
+    this.descriptionModalRef = null;
+  }
+
+  publishDescription(editor?: RichContentEditorComponent): void {
+    this.publishRichContent(editor);
+  }
+
+  onDescriptionPublished(event: RichContentPublishedEvent, modal: any): void {
+    this.handleContentModalPublished('description', event, modal);
+    this.descriptionModalRef = null;
+  }
+
+  /** Task Solution memakai pola yang sama dengan Description. */
+  openTaskSolutionEditor(content: any): void {
+    if (this.hasOpenContentModal || !this.task || !this.canUpdate || this.isTaskClosed) {
+      return;
+    }
+
+    this.taskSolutionModalRef = this.openRichContentModal(content);
+  }
+
+  async closeTaskSolutionEditor(
+    modal: any,
+    editor?: RichContentEditorComponent,
+  ): Promise<void> {
+    await this.closeRichContentModal(modal, editor);
+    this.taskSolutionModalRef = null;
+  }
+
+  publishTaskSolution(editor?: RichContentEditorComponent): void {
+    this.publishRichContent(editor);
+  }
+
+  onTaskSolutionPublished(event: RichContentPublishedEvent, modal: any): void {
+    this.handleContentModalPublished('taskSolution', event, modal);
+    this.taskSolutionModalRef = null;
+  }
+
   saveTask() {
     if (!this.canUpdate || this.isTaskClosed) {
       return;
@@ -722,6 +877,8 @@ actualCompletionDate : string = '';
     const payload = {
       ticketTypeId: this.taskTypeId,
       title: this.formModel.title.trim(),
+      // Kolom lama = HTML publish (diisi server saat publish Editor.js).
+      // Draft JSON pakai endpoint /ticket/:id/content/:field, bukan PUT ini.
       description: this.formModel.description.trim(),
       projectId: this.formModel.projectId,
       submitBy: this.formModel.submitBy,

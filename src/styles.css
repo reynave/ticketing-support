@@ -512,4 +512,37 @@ i {
    
 }
 
+/* ---------------------------------------------------------------------------
+ * Modal rich content (Description / Task Solution / Case Solution)
+ * Dipakai lewat NgbModal option `modalDialogClass: 'rich-content-modal-dialog'`
+ * + `scrollable: true` (lihat task-detail & case-detail). Global karena elemen
+ * .modal-dialog dibuat oleh ng-bootstrap di luar komponen (tidak kena
+ * encapsulation komponen), jadi tidak bisa di-style dari component CSS.
+ * Tinggi dialog 95% layar; header & footer tetap, body yang scroll.
+ * ------------------------------------------------------------------------- */
+.modal-dialog.rich-content-modal-dialog {
+  height: 95vh;
+  max-height: 95vh;
+  margin-top: 2.5vh;
+  margin-bottom: 2.5vh;
+}
+
+.modal-dialog.rich-content-modal-dialog .modal-content {
+  height: 100%;
+  max-height: 100%;
+}
+
+.modal-dialog.rich-content-modal-dialog .modal-body {
+  overflow-y: auto;
+}
+
+/* Biar area editor mengisi body modal, bukan hanya setinggi blok pertama. */
+.modal-dialog.rich-content-modal-dialog .modal-body app-rich-content-editor {
+  display: block;
+}
+
+.modal-dialog.rich-content-modal-dialog .modal-body .rich-editor-holder {
+  min-height: 55vh;
+}
+
  
