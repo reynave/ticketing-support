@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 
 interface ProjectFormModel {
   id: string;
+  code: string;
   name: string;
   projectTypeId: number;
   projectBilleableId: number;
@@ -577,6 +578,7 @@ export class ProjectCreateComponent implements OnDestroy {
 
     this.formModel = {
       ...this.formModel,
+      code: String(data.code ?? ''),
       name: String(data.name ?? ''),
       projectTypeId: Number(data.projectTypeId ?? 0),
       projectBilleableId: Number(data.projectBilleableId ?? 0),
@@ -683,6 +685,15 @@ export class ProjectCreateComponent implements OnDestroy {
   private buildDraftPayload(): any {
     const payload: any = {};
 
+    // Project code wajib diisi sebelum publish, tapi saat autosave draft
+    // nilainya cukup dikirim bila sudah ada isinya (kolom `project.code`
+    // boleh string kosong di sisi server).
+    const code = String(this.formModel.code ?? '').trim();
+
+    if (code) {
+      payload.code = code;
+    }
+
     const name = String(this.formModel.name ?? '').trim();
 
     if (name) {
@@ -762,6 +773,7 @@ export class ProjectCreateComponent implements OnDestroy {
 
     const payload: any = {
       presence: 1,
+      code: String(this.formModel.code ?? '').trim(),
       name: this.formModel.name.trim(),
       submitDate: this.formModel.startDate,
       projectTypeId: Number(this.formModel.projectTypeId),
@@ -853,6 +865,7 @@ export class ProjectCreateComponent implements OnDestroy {
 
     return {
       id: '',
+      code: '',
       name: '',
       projectTypeId: 0,
       projectBilleableId: 0,
@@ -902,6 +915,10 @@ export class ProjectCreateComponent implements OnDestroy {
     this.loadingTemplateMaster = true;
     this.errorMessage = '';
 
+    // Respons apply-template membawa data project dari server, sehingga bisa menimpa
+    // isian form. Simpan dulu Project Code yang belum sempat ter-autosave (debounce 1s).
+    const pendingCode = String(this.formModel.code ?? '');
+
     this.apiService.post(`/project/${this.draftId}/apply-template/${templateId}`, {}).subscribe({
       next: (response) => {
         this.loadingTemplateMaster = false;
@@ -910,6 +927,12 @@ export class ProjectCreateComponent implements OnDestroy {
 
         if (data) {
           this.applyDraftToForm(data);
+
+          if (!String(this.formModel.code ?? '').trim() && pendingCode.trim()) {
+            this.formModel.code = pendingCode;
+            this.scheduleAutoSave();
+          }
+
           this.savedUsers = Array.isArray(data?.users) ? data.users : [];
           this.mergeSavedUsers();
         }

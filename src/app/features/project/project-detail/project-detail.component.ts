@@ -10,6 +10,7 @@ import { AddContactModalComponent, AddContactModalResult } from '../../../core/c
 import { AuthService } from '../../../core/services/auth.service';
 
 interface ProjectFormModel {
+  code: string;
   name: string;
   projectTypeId: number;
   projectBilleableId: number;
@@ -22,6 +23,8 @@ interface ProjectFormModel {
   status: number;
   templateMaster: string;
   ticketCategoriesParentId : number;
+  // Nomor urut project; hanya bisa di-reset ke 0 dari mode edit (tidak diinput bebas)
+  runningNumber: number;
 }
 
 interface TicketBalanceFormModel {
@@ -85,6 +88,8 @@ active = 1;
   loading = false;
   loadingOptions = false;
   saving = false;
+  // Status tombol "Reset to 0" pada runningNumber (hanya dipakai di mode edit).
+  resettingRunningNumber = false;
   deleting = false;
 
   formMode: 'view' | 'edit' = 'view';
@@ -261,22 +266,86 @@ active = 1;
     });
   }
 
- toggleManager(index: number): void {
-    for (let i = 0; i < this.allUsers.length; i++) { 
-        this.allUsers[i].asManager = false;
+  // Normalisasi flag tinyint (`asManager`/`checked`) menjadi angka 1/0.
+  // Data dari endpoint detail berbentuk angka (0/1), sedangkan interaksi di UI
+  // menghasilkan boolean; keduanya harus dikirim konsisten ke server.
+  private toFlag(value: any): number {
+    if (value === true) {
+      return 1;
     }
-    this.users[index].asManager = true;
-    this.users[index].checked = true;
-    
-    this.formModel.userManager = this.users[index].name;
 
+    const normalized = String(value ?? '').trim().toLowerCase();
+
+    return normalized === '1' || normalized === 'true' ? 1 : 0;
   }
+
+  // Kolom `project_users.asManager` bertipe tinyint, jadi nilai disimpan sebagai
+  // angka 1/0 (bukan boolean) agar sama dengan bentuk data dari server dan tidak
+  // tertimpa saat payload Save dibuat.
+  toggleManager(index: number): void {
+    const selectedUser = this.users[index];
+
+    if (!selectedUser) {
+      return;
+    }
+
+    for (const user of this.allUsers) {
+      user.asManager = 0;
+    }
+
+    selectedUser.asManager = 1;
+    selectedUser.checked = 1;
+
+    this.formModel.userManager = selectedUser.name;
+  }
+
+  // Toggle kolom assign pada tabel user di mode edit (1 = ter-assign ke project).
+  toggleUserChecked(user: any): void {
+    user.checked = this.toFlag(user.checked) === 1 ? 0 : 1;
+  }
+
   get divisionOptions(): string[] {
     const divisions = this.allUsers
       .map((user: any) => String(user.division ?? '').trim())
       .filter((division: string) => division.length > 0);
 
     return Array.from(new Set(divisions)).sort((a, b) => a.localeCompare(b));
+  }
+
+  // User yang benar-benar ter-assign ke project, dipakai pada tabel view-only
+  get assignedUsers(): any[] {
+    const users = Array.isArray(this.users) ? this.users : [];
+
+    return users.filter((user: any) => user.checked == 1);
+  }
+
+  // PIC project = user yang flag `asManager`-nya 1 (hanya satu per project).
+  // Dipakai oleh field view-only "PIC Name" di form project.
+  get picUser(): any | null {
+    const candidates = Array.isArray(this.allUsers) ? this.allUsers : [];
+
+    return candidates.find((user: any) => this.toFlag(user.asManager) === 1) ?? null;
+  }
+
+  // Opsi select "PIC Name" (view-only): user yang ter-assign ke project,
+  // ditampilkan sebagai `Name [ID]`. Dihitung dari `allUsers` (bukan `users`)
+  // supaya opsi tidak ikut menyempit saat pencarian user difilter.
+  get picOptions(): Array<{ id: string; label: string }> {
+    const users = Array.isArray(this.allUsers) ? this.allUsers : [];
+    const options = users
+      .filter((user: any) => this.toFlag(user.checked) === 1 && String(user.id ?? '').trim().length > 0)
+      .map((user: any) => ({ id: String(user.id), label: `${user.name} [${user.id}]` }));
+
+    const picUser = this.picUser;
+
+    // Jaga-jaga bila kolom PIC menunjuk user yang flag assign-nya 0,
+    // agar nama PIC tetap tampil pada select.
+    if (picUser && String(picUser.id ?? '').trim().length > 0
+      && !options.some((option) => option.id === String(picUser.id))) {
+      options.unshift({ id: String(picUser.id), label: `${picUser.name} [${picUser.id}]` });
+    }
+
+    return options;
   }
 
   searchUsers(): void {
@@ -302,6 +371,8 @@ active = 1;
 
     this.formMode = 'edit';
     this.populateFormFromProject();
+    // Simpan penugasan user dari server supaya bisa dikembalikan saat Cancel.
+    this.takeUserAssignmentSnapshot();
     this.message = '';
     this.errorMessage = '';
     this.userSearchKeyword = '';
@@ -312,10 +383,85 @@ active = 1;
   cancelEdit(): void {
     this.formMode = 'view';
     this.populateFormFromProject();
+    this.restoreUserAssignmentSnapshot();
     this.errorMessage = '';
     this.userSearchKeyword = '';
     this.divisionFilter = '';
     this.searchUsers();
+  }
+
+  // ---- Penugasan user (termasuk flag PIC) ----
+  // `projectUsers` dari endpoint detail berisi SELURUH user beserta flag `checked`/
+  // `asManager` hasil query, dan objeknya dipakai bersama oleh `users`/`allUsers`.
+  // Karena itu perubahan di mode edit harus bisa dikembalikan (Cancel) dari snapshot.
+  private userAssignmentSnapshot: Array<{ id: string; checked: number; asManager: number }> = [];
+
+  private takeUserAssignmentSnapshot(): void {
+    const users = Array.isArray(this.allUsers) ? this.allUsers : [];
+
+    this.userAssignmentSnapshot = users.map((user: any) => ({
+      id: String(user.id),
+      checked: this.toFlag(user.checked),
+      asManager: this.toFlag(user.asManager),
+    }));
+  }
+
+  private restoreUserAssignmentSnapshot(): void {
+    if (!this.userAssignmentSnapshot.length) {
+      return;
+    }
+
+    const snapshot = new Map(this.userAssignmentSnapshot.map((row) => [row.id, row]));
+    const users = Array.isArray(this.allUsers) ? this.allUsers : [];
+
+    for (const user of users) {
+      const saved = snapshot.get(String(user.id));
+
+      if (!saved) {
+        continue;
+      }
+
+      user.checked = saved.checked;
+      user.asManager = saved.asManager;
+    }
+  }
+
+  // Tombol "Reset to 0" (hanya tampil di mode edit): setelah dikonfirmasi, nilai
+  // runningNumber project langsung di-reset ke 0 di tabel `project` (tanpa perlu Save),
+  // lalu form disinkronkan dengan nilai terbaru.
+  resetRunningNumber(): void {
+    if (this.formMode !== 'edit' || this.resettingRunningNumber || !this.canUpdate) {
+      return;
+    }
+
+    const confirmed = confirm(
+      'Reset running number project ini menjadi 0? Nomor urut berikutnya akan dimulai lagi dari 1.'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.resettingRunningNumber = true;
+    this.message = '';
+    this.errorMessage = '';
+
+    this.apiService.put(`/project/${this.projectId}`, { runningNumber: 0 }).subscribe({
+      next: () => {
+        this.resettingRunningNumber = false;
+        this.formModel.runningNumber = 0;
+
+        if (this.project) {
+          this.project.runningNumber = 0;
+        }
+
+        this.message = 'Running number project di-reset ke 0.';
+      },
+      error: (error) => {
+        this.resettingRunningNumber = false;
+        this.errorMessage = error?.error?.message || 'Gagal me-reset running number project.';
+      },
+    });
   }
 
   saveProject(form: NgForm): void {
@@ -324,6 +470,7 @@ active = 1;
     }
 
     const payload = {
+      code: this.formModel.code.trim(),
       name: this.formModel.name.trim(),
       projectTypeId: Number(this.formModel.projectTypeId),
       projectBilleableId: Number(this.formModel.projectBilleableId),
@@ -334,12 +481,17 @@ active = 1;
       status: Number(this.formModel.status),
       templateMaster: this.formModel.templateMaster.trim() || '0',
       ticketCategoriesId : Number(this.formModel.ticketCategoriesParentId),
-      users: this.allUsers.filter((user: any) => user.checked).map((user : any) => ({
-        id: user.id,
-        name: user.name,
-        userAuthLevel: user.userAuthLevel,
-        asManager: user.asManager
-      }))
+      runningNumber: Number(this.formModel.runningNumber ?? 0),
+      // `asManager` dikirim sebagai angka 1/0 (kolom tinyint), bukan boolean, supaya
+      // flag PIC tidak tertimpa jadi 0 oleh server saat project disimpan ulang.
+      users: this.allUsers
+        .filter((user: any) => this.toFlag(user.checked) === 1)
+        .map((user: any) => ({
+          id: user.id,
+          name: user.name,
+          userAuthLevel: user.userAuthLevel,
+          asManager: this.toFlag(user.asManager),
+        }))
     };
     console.log('Payload:', payload);
 
@@ -391,6 +543,7 @@ active = 1;
     const today = new Date();
 
     return {
+      code: '',
       name: '',
       projectTypeId: 0,
       projectBilleableId: 0,
@@ -411,6 +564,7 @@ active = 1;
       status: 1,
       templateMaster: '0',
       ticketCategoriesParentId : 0,
+      runningNumber: 0,
     };
   }
 
@@ -419,6 +573,7 @@ active = 1;
     const endDate = this.project?.endDate ? new Date(this.project.endDate) : new Date();
     this.mergeProjectUserIntoUsers();
     this.formModel = {
+      code: String(this.project?.code ?? ''),
       name: String(this.project?.name ?? ''),
       projectTypeId: Number(this.project?.projectTypeId ?? 0),
       projectBilleableId: Number(this.project?.projectBilleableId ?? 0),
@@ -438,17 +593,29 @@ active = 1;
       status: Number(this.project?.status ?? 1),
       templateMaster: String(this.project?.templateMaster ?? '0'),
       ticketCategoriesParentId: Number(this.project?.ticketCategoriesParentId ?? 0),
+      runningNumber: Number(this.project?.runningNumber ?? 0),
     };
   }
 
+  // Terapkan penugasan dari server ke daftar user yang dipakai tabel.
+  // `projectUsers` berasal dari endpoint detail: berisi SELURUH user beserta flag
+  // `checked`/`asManager`, jadi hanya baris yang benar-benar ter-assign yang di-merge
+  // (kalau tidak, semua user akan ikut ter-check).
   mergeProjectUserIntoUsers(): void {
-    this.projectUsers.forEach(pu => {
-      const user = this.users.find((u: any) => u.id === pu.userId);
-      if (user) {
-        user.checked = true;
-        user.asManager = !!pu.asManager;
+    const assignedUsers = (Array.isArray(this.projectUsers) ? this.projectUsers : [])
+      .filter((pu: any) => this.toFlag(pu?.checked) === 1);
+
+    for (const pu of assignedUsers) {
+      const userId = String(pu?.userId ?? pu?.id ?? '');
+      const user = this.users.find((u: any) => String(u.id) === userId);
+
+      if (!user) {
+        continue;
       }
-    });
+
+      user.checked = 1;
+      user.asManager = this.toFlag(pu?.asManager);
+    }
   }
 
   back(): void {

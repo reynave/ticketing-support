@@ -129,6 +129,13 @@
 
   <form #caseFormNg="ngForm" (ngSubmit)="saveCase(caseFormNg)">
     <div class="modal-body">
+      <!-- ID case dibuat otomatis oleh server, tidak perlu diisi user -->
+      <div class="alert alert-light border py-2 px-2 mb-2 small">
+        ID case dibuat otomatis dengan pola
+        <strong>CODE_CLIENT.PROJECT_CODE.TAHUN.RUNNING</strong>
+        (contoh: <code>INTERNAL.PRJ-0BCC9AB3.26.0001</code>).
+      </div>
+
       <div class="row g-2">
         <div class="col-12 col-md-6">
           <div class="mb-2">

@@ -102,161 +102,289 @@
         }
 
         <div class="row g-2">
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-id">Project ID</label>
-            <input id="detail-project-id" class="form-control form-control-sm" [value]="project.id" disabled />
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-status">Status</label>
-            <select id="detail-project-status" class="form-select form-select-sm" name="status"
-              [(ngModel)]="formModel.status" [disabled]="formMode === 'view'">
-              <option [ngValue]="1">Active</option>
-              <option [ngValue]="0">Closed Project </option>
-            </select>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-name">Project Name</label>
-            <input id="detail-project-name" class="form-control form-control-sm" name="name"
-              [(ngModel)]="formModel.name" [disabled]="formMode === 'view'" required />
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-ticket-categories">Ticket Categories
-            </label>
-
-            <select id="detail-project-ticket-categories" class="form-select form-select-sm"
-              name="ticketCategoriesParentId" [(ngModel)]="formModel.ticketCategoriesParentId" disabled required>
-
-              @for (ticketCategory of ticketCategories; track ticketCategory.id) {
-              <option [ngValue]="ticketCategory.id">{{ ticketCategory.name }}</option>
-              }
-            </select>
-          </div>
+          <div class="col-12">
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm mb-0 project-form-table">
+                <tbody>
 
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-client">Client <span
-                class="text-danger">*</span></label>
-            <select id="detail-project-client" class="form-select form-select-sm" name="clientId"
-              [(ngModel)]="formModel.clientId" [disabled]="formMode === 'view'" required>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-id">Project ID</label>
+                    </td>
+                    <td>
+                      <input id="detail-project-id" class="form-control form-control-sm" [value]="project.id"
+                        disabled />
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-status">Status</label>
+                    </td>
+                    <td>
+                      <select id="detail-project-status" class="form-select form-select-sm" name="status"
+                        [(ngModel)]="formModel.status" [disabled]="formMode === 'view'">
+                        <option [ngValue]="1">Active</option>
+                        <option [ngValue]="0">Closed Project </option>
+                      </select>
+                    </td>
+                  </tr>
 
-              @for (client of clients; track client.id) {
-              <option [value]="client.id">{{ client.name }}</option>
-              }
-            </select>
-          </div>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-code">Project Code</label>
+                    </td>
+                    <td>
+                      <input id="detail-project-code" class="form-control form-control-sm" name="code" maxlength="100"
+                        [(ngModel)]="formModel.code" [disabled]="formMode === 'view'"
+                        placeholder="Input project code" />
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-name">Project Name <span
+                          class="text-danger">*</span></label>
+                    </td>
+                    <td>
+                      <input id="detail-project-name" class="form-control form-control-sm" name="name"
+                        [(ngModel)]="formModel.name" [disabled]="formMode === 'view'" required />
+                    </td>
+                  </tr>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-type">Project Type <span
-                class="text-danger">*</span></label>
-            <select id="detail-project-type" class="form-select form-select-sm" name="projectTypeId"
-              [(ngModel)]="formModel.projectTypeId" [disabled]="formMode === 'view'" required>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-ticket-categories">Ticket
+                        Categories</label>
+                    </td>
+                    <td>
+                      <select id="detail-project-ticket-categories" class="form-select form-select-sm"
+                        name="ticketCategoriesParentId" [(ngModel)]="formModel.ticketCategoriesParentId" disabled
+                        required>
+                        @for (ticketCategory of ticketCategories; track ticketCategory.id) {
+                        <option [ngValue]="ticketCategory.id">{{ ticketCategory.name }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-client">Client <span
+                          class="text-danger">*</span></label>
+                    </td>
+                    <td>
+                      <select id="detail-project-client" class="form-select form-select-sm" name="clientId"
+                        [(ngModel)]="formModel.clientId" [disabled]="formMode === 'view'" required>
+                        @for (client of clients; track client.id) {
+                        <option [value]="client.id">{{ client.name }}</option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
 
-              @for (projectType of projectTypes; track projectType.id) {
-              <option [ngValue]="projectType.id">{{ projectType.name }}</option>
-              }
-            </select>
-          </div>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-type">Project Type <span
+                          class="text-danger">*</span></label>
+                    </td>
+                    <td>
+                      <select id="detail-project-type" class="form-select form-select-sm" name="projectTypeId"
+                        [(ngModel)]="formModel.projectTypeId" [disabled]="formMode === 'view'" required>
+                        @for (projectType of projectTypes; track projectType.id) {
+                        <option [ngValue]="projectType.id">{{ projectType.name }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-billeable">Project
+                        Billeable</label>
+                    </td>
+                    <td>
+                      <select id="detail-project-billeable" class="form-select form-select-sm" name="projectBilleableId"
+                        [(ngModel)]="formModel.projectBilleableId" disabled>
+                        @for (projectBilleable of projectBilleables; track projectBilleable.id) {
+                        <option [ngValue]="projectBilleable.id">{{ projectBilleable.name }}</option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-billeable">Project Billeable</label>
-            <select id="detail-project-billeable" class="form-select form-select-sm" name="projectBilleableId"
-              [(ngModel)]="formModel.projectBilleableId" disabled>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-product">Product</label>
+                    </td>
+                    <td>
+                      <select id="detail-project-product" class="form-select form-select-sm" name="productId"
+                        [(ngModel)]="formModel.productId" disabled>
+                        @for (product of products; track product.id) {
+                        <option [ngValue]="product.id">{{ product.name }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-ticket-based">Ticket
+                        Based</label>
+                    </td>
+                    <td>
+                      <div id="detail-project-ticket-based" class="form-control form-control-sm bg-light">
+                        {{ project.ticketBaseHours }} Hour{{project.ticketBaseHours > 1 ? 's' : ''}} per Ticket
+                      </div>
+                    </td>
+                  </tr>
 
-              @for (projectBilleable of projectBilleables; track projectBilleable.id) {
-              <option [ngValue]="projectBilleable.id">{{ projectBilleable.name }}</option>
-              }
-            </select>
-          </div>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-product">Product</label>
-            <select id="detail-project-product" class="form-select form-select-sm" name="productId"
-              [(ngModel)]="formModel.productId" disabled>
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-start-date">Start Date <span
+                          class="text-danger">*</span></label>
+                    </td>
+                    <td>
+                      <div class="input-group input-group-sm">
+                        <input id="detail-project-start-date" class="form-control form-control-sm" type="text"
+                          name="startDate" ngbDatepicker #startDatePicker="ngbDatepicker" readonly
+                          [(ngModel)]="formModel.startDate" required />
+                        <button class="btn btn-sm btn-outline-secondary bi bi-calendar3"
+                          (click)="startDatePicker.toggle()" type="button" [disabled]="formMode === 'view'"></button>
+                      </div>
+                    </td>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-end-date">End Date <span
+                          class="text-danger">*</span></label>
+                    </td>
+                    <td>
+                      <div class="input-group input-group-sm">
+                        <input id="detail-project-end-date" class="form-control form-control-sm" type="text"
+                          name="endDate" ngbDatepicker #endDatePicker="ngbDatepicker" readonly
+                          [(ngModel)]="formModel.endDate" required />
+                        <button class="btn btn-sm btn-outline-secondary bi bi-calendar3"
+                          (click)="endDatePicker.toggle()" type="button" [disabled]="formMode === 'view'"></button>
+                      </div>
+                    </td>
+                  </tr>
 
-              @for (product of products; track product.id) {
-              <option [ngValue]="product.id">{{ product.name }}</option>
-              }
-            </select>
-          </div>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-template"> Ticket Based </label>
-            <div class="form-control form-control-sm bg-light">
-              {{ project.ticketBaseHours }} Hour{{project.ticketBaseHours > 1 ? 's' : ''}} per Ticket
+
+                  @if (project.templateName != '' || project.ticketBased == 1) {
+                  <tr>
+                    @if (project.templateName != '') {
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-template-master">Template
+                        Master</label>
+                    </td>
+                    <td>
+                      <div class="form-control form-control-sm bg-light">{{ project.templateName }}</div>
+                    </td>
+                    }
+                    @if (project.ticketBased == 1) {
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-ticket-balance">Ticket
+                        Balance</label>
+                    </td>
+                    <td>
+                      <div id="detail-project-ticket-balance" class="form-control form-control-sm"
+                        [ngClass]="{'bg-danger': currentTicketBalance < 0, 'bg-light': currentTicketBalance >= 0}">
+                        {{ currentTicketBalance | number }}
+                      </div>
+                    </td>
+                    }
+                  </tr>
+                  }
+
+                  <!-- PIC Name: view-only (read only). Nilainya mengikuti pilihan PIC
+                       pada tabel "Users as Project's Team" di bawah form. -->
+                  <tr>
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-pic-name">PIC Name</label>
+                    </td>
+                    <td  >
+                      <select id="detail-project-pic-name" class="form-select form-select-sm" name="picName"
+                        [ngModel]="picUser?.id || ''" disabled
+                        title="Read only. Ubah PIC lewat tabel Users as Project's Team di bawah.">
+                        @if (!picUser) {
+                        <option value="">No PIC assigned</option>
+                        }
+                        @for (option of picOptions; track option.id) {
+                        <option [value]="option.id">{{ option.label }}</option>
+                        }
+                      </select>
+                    </td>
+
+
+                    <!-- Running number: read-only, hanya bisa di-reset ke 0 lewat tombol di mode edit -->
+
+                    <td class="align-middle form-label-cell">
+                      <label class="form-label small fw-semibold" for="detail-project-running-number">Running
+                        Number</label>
+                    </td>
+                    <td >
+                      <div id="detail-project-running-number" class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="form-control form-control-sm text-center" style="width: 80px;"
+                          [ngClass]="formModel.runningNumber > 0 ? 'bg-secondary' : 'bg-warning text-dark'">
+                          #{{ formModel.runningNumber }}
+                        </div>
+                        @if (formMode === 'edit') {
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0"
+                          [disabled]="formModel.runningNumber === 0 || saving || resettingRunningNumber"
+                          (click)="resetRunningNumber()" title="Reset running number project menjadi 0">
+                          <i class="bi bi-arrow-counterclockwise"></i>
+                          {{ resettingRunningNumber ? 'Resetting...' : 'Reset to 0' }}
+                        </button>
+                        } 
+                      </div>
+                    </td>
+
+
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
-
-          <div class="col-12 col-md-6" *ngIf=" project.templateName != '' ">
-            <label class="form-label small fw-semibold" for="detail-project-template">Template Master</label>
-            <div class="form-control form-control-sm bg-light">{{ project.templateName }}</div>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-start-date">Start Date <span
-                class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="detail-project-start-date" class="form-control form-control-sm" type="text" name="startDate"
-                ngbDatepicker #startDatePicker="ngbDatepicker" readonly [(ngModel)]="formModel.startDate" required />
-              <button class="btn btn-sm btn-outline-secondary bi bi-calendar3" (click)="startDatePicker.toggle()"
-                type="button" [disabled]="formMode === 'view'"></button>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold" for="detail-project-end-date">End Date <span
-                class="text-danger">*</span></label>
-            <div class="input-group">
-              <input id="detail-project-end-date" class="form-control form-control-sm" type="text" name="endDate"
-                ngbDatepicker #endDatePicker="ngbDatepicker" readonly [(ngModel)]="formModel.endDate" required />
-              <button class="btn btn-sm btn-outline-secondary bi bi-calendar3" (click)="endDatePicker.toggle()"
-                type="button" [disabled]="formMode === 'view'"></button>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6" *ngIf="project.ticketBased == 1">
-
-            <label class="form-label small fw-semibold" for="detail-project-description">Ticket Balance</label>
-
-            <div class="form-control "
-              [ngClass]="{'bg-danger': currentTicketBalance < 0, 'bg-light': currentTicketBalance >= 0}">
-              {{ currentTicketBalance | number }}</div>
-
-          </div>
-
-          <div class="col-12 col-md-12 mt-3">
-            {{manager}}
-            <div class="alert alert-danger text-center" *ngIf="manager == false">
-              <h4>Warning</h4>
-              No PIC assigned to this project. Please assign at least one user as a PIC to ensure proper project
-              management.
-
+          <div class="col-12 mt-3">
+            <div class="alert alert-danger py-2 mb-2 small" *ngIf="manager == false">
+              <strong>Warning:</strong> No PIC assigned to this project. Please assign at least one user as a PIC to
+              ensure proper project management.
             </div>
 
 
-            <label class="form-label   fw-semibold" for="detail-project-user">Users as Project's Team <span
+            <label class="form-label fw-semibold" for="detail-project-user">Users as Project's Team <span
                 class="text-danger">*</span></label>
 
             @if(formMode === 'view') {
-            <div class="small text-muted mb-2">List of users assigned to this project </div>
-            @for (item of users; track item.id ; let i = $index) {
-            <div class="d-flex align-items-center gap-2 mb-1" *ngIf="item.checked == 1">
-              {{i+ 1}}. <span><strong> {{ item.name }}</strong> <code>[{{ item.id }}]</code> as <em> {{
-                  item.userAuthLevel }}</em></span>
-              <span *ngIf="item.asManager == 1" class="badge bg-primary badge-sm">PIC</span>
-
+            <div class="table-responsive project-team-table">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="sticky-top bg-light">
+                  <tr>
+                    <th class="text-center" style="width: 45px;">#</th>
+                    <th>Name [ID]</th>
+                    <th>Auth Level</th>
+                    <th>Division</th>
+                    <th class="text-center" style="width: 70px;">PIC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of assignedUsers; track item.id; let i = $index) {
+                  <tr>
+                    <td class="text-center text-muted">{{ i + 1 }}</td>
+                    <td><strong>{{ item.name }}</strong> <code>[{{ item.id }}]</code></td>
+                    <td>{{ item.userAuthLevel }}</td>
+                    <td>{{ item.division }}</td>
+                    <td class="text-center">
+                      @if (item.asManager == 1) {
+                      <span class="badge bg-primary">PIC</span>
+                      } @else {
+                      <span class="text-muted">-</span>
+                      }
+                    </td>
+                  </tr>
+                  } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center text-muted small py-2">No user assigned to this project.</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
             </div>
-            }
 
 
 
             } @else {
 
 
-            <div style="overflow-y: auto; max-height: 200px;">
+            <div class="table-responsive project-team-table">
               <table class="table table-sm table-hover align-middle">
                 <thead class="sticky-top bg-light">
                   <tr>
@@ -290,7 +418,7 @@
                 <tbody>
                   @for (user of users; track user.id ; let i = $index) {
                   <tr>
-                    <td class="text-center" (click)="user.checked = !user.checked" style="cursor: pointer;">
+                    <td class="text-center" (click)="toggleUserChecked(user)" style="cursor: pointer;">
                       <i class="bi bi-check-square-fill" *ngIf="user.checked == 1"></i>
                       <i class="bi bi-square" *ngIf="user.checked != 1"></i>
                     </td>
@@ -338,140 +466,140 @@
     <li [ngbNavItem]="1">
       <button ngbNavLink>TASKS</button>
       <ng-template ngbNavContent>
-      
+
         <table class="table table-sm table-hover ">
 
           <thead>
             <tr>
               <th>ID</th>
               <th>Submit date</th>
-            
+
               <th>Title</th>
               <th>Module</th>
-              
-                <th>Target Completion Date</th>
-              <th>Status</th> 
+
+              <th>Target Completion Date</th>
+              <th>Status</th>
               <th>Assign To</th>
             </tr>
           </thead>
           <tbody>
             @for (group of task; track group.id) {
-              @if(group.data.length > 0 || formMode == 'edit') {
+            @if(group.data.length > 0 || formMode == 'edit') {
             <tr class="table-light">
               <td colspan="7" class="fw-semibold">
                 {{ group.name }} ({{ group.data.length }})
               </td>
             </tr>
-          }
-        
-          
-              @for (t of group.data; track t.id) {
-              <tr (dragover)="onTaskDragOver($event)" (drop)="onTaskDrop(t, group, $event)">
-                <td>
-                  @if (formMode === 'edit') {
-                  <span class="text-muted px-2 mx-1  " draggable="true" style="cursor: grab; user-select: none;"
-                    title="Drag to reorder" (dragstart)="onTaskDragStart(t)" (dragend)="taskDragEnd()">
+            }
+
+
+            @for (t of group.data; track t.id) {
+            <tr (dragover)="onTaskDragOver($event)" (drop)="onTaskDrop(t, group, $event)">
+              <td>
+                @if (formMode === 'edit') {
+                <span class="text-muted px-2 mx-1  " draggable="true" style="cursor: grab; user-select: none;"
+                  title="Drag to reorder" (dragstart)="onTaskDragStart(t)" (dragend)="taskDragEnd()">
                   <i class="bi bi-arrow-down-up"></i></span>
+                }
+                <a [routerLink]="['/tasks', t.id]" class="text-decoration-none">{{ t.id }}</a>
+              </td>
+              <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }}</td>
+
+              <td>{{ t.title }}</td>
+              <td>{{ t.productChildName }}</td>
+
+              <td>{{ t.targetCompletionDate | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>
+                @if (formMode === 'edit') {
+                <select class="form-select form-select-sm" [name]="'inlineTaskStatus_' + t.id"
+                  [ngModel]="t.ticketStatusId" (ngModelChange)="onTaskStatusChange(t, $event)"
+                  [ngModelOptions]="{ standalone: true }" style="min-width: 150px;">
+                  @for (status of ticketStatusOptions; track status.id) {
+                  <option [ngValue]="status.id">{{ status.name }}</option>
                   }
-                  <a [routerLink]="['/tasks', t.id]" class="text-decoration-none">{{ t.id }}</a>
-                </td>
-                <td>{{ t.submitDate | date: 'yyyy-MM-dd HH:mm' }}</td>
-               
-                <td>{{ t.title }}</td>
-                <td>{{ t.productChildName }}</td>
-                
-                 <td>{{ t.targetCompletionDate | date: 'yyyy-MM-dd HH:mm' }}</td>
-                <td>
-                  @if (formMode === 'edit') {
-                  <select class="form-select form-select-sm" [name]="'inlineTaskStatus_' + t.id"
-                    [ngModel]="t.ticketStatusId" (ngModelChange)="onTaskStatusChange(t, $event)"
-                    [ngModelOptions]="{ standalone: true }" style="min-width: 150px;">
-                    @for (status of ticketStatusOptions; track status.id) {
-                    <option [ngValue]="status.id">{{ status.name }}</option>
-                    }
-                  </select>
-                  } @else {
-                  {{ t.ticketStatusName }}
+                </select>
+                } @else {
+                {{ t.ticketStatusName }}
+                }
+              </td>
+              <td>{{ t.assignToName }}</td>
+
+            </tr>
+            }
+
+
+            @if (addTaskGroupId === group.id) {
+
+            <tr>
+              <td> <small class="text-muted">New</small> </td>
+              <td>
+                <div class="input-group input-group-sm">
+                  <input class="form-control form-control-sm" type="text" name="inlineTaskSubmitDate" ngbDatepicker
+                    #addSubmitDatePicker="ngbDatepicker" readonly [(ngModel)]="newTaskForm.submitDate"
+                    [ngModelOptions]="{ standalone: true }" />
+                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                    (click)="addSubmitDatePicker.toggle()" type="button"></button>
+                </div>
+              </td>
+              <td><input class="form-control form-control-sm" type="text" name="inlineTaskTitle"
+                  [(ngModel)]="newTaskForm.title" [ngModelOptions]="{ standalone: true }" placeholder="Task title..." />
+              </td>
+
+              <td>
+                <select class="form-select form-select-sm" name="inlineProductChildId"
+                  [(ngModel)]="newTaskForm.productChildId" [ngModelOptions]="{ standalone: true }">
+                  <option value="" disabled>Select module</option>
+                  @for (module of projectModules; track module.id) {
+                  <option [value]="module.id">{{ module.name }}</option>
                   }
-                </td> 
-                <td>{{ t.assignToName }}</td>
-                
-              </tr>
-              }
-        
+                </select>
+              </td>
+              <td>
+                <div class="input-group input-group-sm">
+                  <input class="form-control form-control-sm" type="text" name="inlineTaskTargetDate" ngbDatepicker
+                    #addTargetDatePicker="ngbDatepicker" readonly [(ngModel)]="newTaskForm.targetCompletionDate"
+                    [ngModelOptions]="{ standalone: true }" />
+                  <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
+                    (click)="addTargetDatePicker.toggle()" type="button"></button>
+                </div>
+              </td>
+              <td> Open</td>
 
-              @if (addTaskGroupId === group.id) {
+              <td> <select class="form-select form-select-sm" name="inlineTaskAssign" [(ngModel)]="newTaskForm.assignTo"
+                  [ngModelOptions]="{ standalone: true }" style="min-width: 170px;">
+                  <option value="" disabled>Assign To</option>
+                  @for (user of users; track user.id) {
+                  <option [value]="user.id" *ngIf="user.checked == 1">{{ user.name }}</option>
+                  }
+                </select></td>
 
-              <tr>
-                <td>  <small class="text-muted">New</small>  </td>
-                <td>
-                  <div class="input-group input-group-sm">
-                    <input class="form-control form-control-sm" type="text" name="inlineTaskSubmitDate"
-                      ngbDatepicker #addSubmitDatePicker="ngbDatepicker" readonly
-                      [(ngModel)]="newTaskForm.submitDate" [ngModelOptions]="{ standalone: true }" />
-                    <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
-                      (click)="addSubmitDatePicker.toggle()" type="button"></button>
-                  </div>
-                </td>
-                <td><input class="form-control form-control-sm" type="text" name="inlineTaskTitle"
-                    [(ngModel)]="newTaskForm.title" [ngModelOptions]="{ standalone: true }" placeholder="Task title..." />
-                </td>
-              
-                <td>
-                  <select class="form-select form-select-sm" name="inlineProductChildId"
-                    [(ngModel)]="newTaskForm.productChildId" [ngModelOptions]="{ standalone: true }">
-                    <option value="" disabled>Select module</option>
-                    @for (module of projectModules; track module.id) {
-                    <option [value]="module.id">{{ module.name }}</option>
-                    }
-                  </select>
-                </td>
-                  <td>
-                    <div class="input-group input-group-sm">
-                      <input class="form-control form-control-sm" type="text" name="inlineTaskTargetDate"
-                        ngbDatepicker #addTargetDatePicker="ngbDatepicker" readonly
-                        [(ngModel)]="newTaskForm.targetCompletionDate" [ngModelOptions]="{ standalone: true }" />
-                      <button class="btn btn-outline-secondary btn-sm bi bi-calendar3"
-                        (click)="addTargetDatePicker.toggle()" type="button"></button>
-                    </div>
-                  </td>
-                  <td> Open</td>
-               
-                <td> <select class="form-select form-select-sm" name="inlineTaskAssign" [(ngModel)]="newTaskForm.assignTo"
-                    [ngModelOptions]="{ standalone: true }" style="min-width: 170px;">
-                    <option value="" disabled>Assign To</option>
-                    @for (user of users; track user.id) {
-                    <option [value]="user.id" *ngIf="user.checked == 1">{{ user.name }}</option>
-                    }
-                  </select></td>
 
-               
-              </tr>
-          
-              <tr>
-                  <td colspan="7" class="text-center text-muted small">
-                  <button type="button" class="btn btn-sm btn-primary text-nowrap mx-1"
-                    [disabled]="savingTask || !newTaskForm.title.trim() || !newTaskForm.assignTo"
-                    (click)="saveNewTask()">{{ savingTask ? 'Saving...' : 'Save' }}</button>
+            </tr>
 
-                  <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap mx-1"
-                    (click)="cancelAddTask()">Cancel</button>
+            <tr>
+              <td colspan="7" class="text-center text-muted small">
+                <button type="button" class="btn btn-sm btn-primary text-nowrap mx-1"
+                  [disabled]="savingTask || !newTaskForm.title.trim() || !newTaskForm.assignTo"
+                  (click)="saveNewTask()">{{ savingTask ? 'Saving...' : 'Save' }}</button>
 
-                </td>
-              </tr>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap mx-1"
+                  (click)="cancelAddTask()">Cancel</button>
+
+              </td>
+            </tr>
 
 
 
-              } @else {
-              <tr *ngIf="formMode !== 'view'">
-           
-                <td colspan="7" class="text-center text-muted small">Add new task to this group 
-                  <a href="javascript:void(0)" class="btn btn-sm btn-light border" (click)="startAddTask(group)">+ Add
-                    task</a>
-                </td>
-              
-              </tr>
-              }
+            } @else {
+            <tr *ngIf="formMode !== 'view'">
+
+              <td colspan="7" class="text-center text-muted small">Add new task to this group
+                <a href="javascript:void(0)" class="btn btn-sm btn-light border" (click)="startAddTask(group)">+ Add
+                  task</a>
+              </td>
+
+            </tr>
+            }
             }
           </tbody>
         </table>

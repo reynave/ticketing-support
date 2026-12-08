@@ -9,3 +9,19 @@
 .project-detail-page .form-label {
   margin-bottom: 0.35rem;
 }
+
+/* Tabel form project: label sejajar di samping input supaya tidak boros tempat vertikal */
+.project-detail-page .project-form-table .form-label-cell {
+  width: 150px;
+  white-space: nowrap;
+}
+
+.project-detail-page .project-form-table .form-label-cell .form-label {
+  margin-bottom: 0;
+}
+
+/* Tabel tim project (mode view & edit): tinggi dibatasi + header sticky */
+.project-detail-page .project-team-table {
+  max-height: 200px;
+  overflow-y: auto;
+}

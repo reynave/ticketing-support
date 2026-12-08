@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/project/project-detail/project-detail.component.css"],
+  "sourcesContent": [".project-detail-page .card {\r\n  border-color: #e9ecef;\r\n}\r\n\r\n.project-detail-page .card-header {\r\n  border-bottom: 1px solid #e9ecef;\r\n}\r\n\r\n.project-detail-page .form-label {\r\n  margin-bottom: 0.35rem;\r\n}\r\n\r\n/* Tabel form project: label sejajar di samping input supaya tidak boros tempat vertikal */\r\n.project-detail-page .project-form-table .form-label-cell {\r\n  width: 150px;\r\n  white-space: nowrap;\r\n}\r\n\r\n.project-detail-page .project-form-table .form-label-cell .form-label {\r\n  margin-bottom: 0;\r\n}\r\n\r\n/* Tabel tim project (mode view & edit): tinggi dibatasi + header sticky */\r\n.project-detail-page .project-team-table {\r\n  max-height: 200px;\r\n  overflow-y: auto;\r\n}\r\n"],
+  "mappings": ";AAAA,CAAC,oBAAoB,CAAC;AACpB,gBAAc;AAChB;AAEA,CAJC,oBAIoB,CAAC;AACpB,iBAAe,IAAI,MAAM;AAC3B;AAEA,CARC,oBAQoB,CAAC;AACpB,iBAAe;AACjB;AAGA,CAbC,oBAaoB,CAAC,mBAAmB,CAAC;AACxC,SAAO;AACP,eAAa;AACf;AAEA,CAlBC,oBAkBoB,CALC,mBAKmB,CALC,gBAKgB,CAVpC;AAWpB,iBAAe;AACjB;AAGA,CAvBC,oBAuBoB,CAAC;AACpB,cAAY;AACZ,cAAY;AACd;",
+  "names": []
+}
