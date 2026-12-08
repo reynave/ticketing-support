@@ -20,6 +20,12 @@
     </div>
 
     <div class="d-flex align-items-center gap-2">
+      @if (uploadingImages) {
+        <span class="small text-muted">
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Mengunggah gambar...
+        </span>
+      }
+
       @if (autoSave) {
         <span class="small">
           @switch (autoSaveState) {
@@ -47,7 +53,7 @@
             type="button"
             class="btn btn-sm btn-outline-secondary"
             (click)="saveDraft()"
-            [disabled]="saving || publishing || loading">
+            [disabled]="saving || publishing || loading || uploadingImages">
             @if (saving) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
@@ -57,7 +63,7 @@
             type="button"
             class="btn btn-sm btn-primary"
             (click)="publish()"
-            [disabled]="saving || publishing || loading || !canPublish"
+            [disabled]="saving || publishing || loading || uploadingImages || !canPublish"
             [title]="canPublish ? 'Render JSON menjadi HTML lalu simpan sebagai konten publish' : 'Tidak punya izin publish'">
             @if (publishing) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>

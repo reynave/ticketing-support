@@ -731,7 +731,7 @@
         Close
       </button>
       <button type="button" class="btn btn-primary btn-sm"
-        [disabled]="descriptionEditor.saving || descriptionEditor.publishing || !canUpdate || isTaskClosed"
+        [disabled]="descriptionEditor.saving || descriptionEditor.publishing || descriptionEditor.uploadingImages || !canUpdate || isTaskClosed"
         (click)="publishDescription(descriptionEditor)">
         @if (descriptionEditor.publishing) {
         <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -762,7 +762,7 @@
         Close
       </button>
       <button type="button" class="btn btn-primary btn-sm"
-        [disabled]="taskSolutionEditor.saving || taskSolutionEditor.publishing || !canUpdate || isTaskClosed"
+        [disabled]="taskSolutionEditor.saving || taskSolutionEditor.publishing || taskSolutionEditor.uploadingImages || !canUpdate || isTaskClosed"
         (click)="publishTaskSolution(taskSolutionEditor)">
         @if (taskSolutionEditor.publishing) {
         <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>

@@ -299,11 +299,18 @@ ticketStatusName : string = '';
   }
 
 
+  /**
+   * Teks isi HTML (tag dibuang) — dipakai validasi "wajib diisi" pada Case Solution.
+   * Gambar/embed dihitung sebagai KONTEN: hasil publish Editor.js membungkus gambar
+   * dalam `<figure><img>`, jadi case solution boleh berisi screenshot saja tanpa teks.
+   */
   removeHtmlTags(htmlString: string): string {
   if (!htmlString) return '';
   const parser = new DOMParser();
   const doc = parser.parseFromString(htmlString, 'text/html');
-  return doc.body.textContent || '';
+  const text = (doc.body.textContent || '').trim();
+  const hasMedia = !!doc.body.querySelector('img, iframe, video, audio, embed, object, svg');
+  return hasMedia ? (text ? `${text} [media]` : '[media]') : text;
 }
 
   private getWeekendHours(start: Date, end: Date): number {
@@ -607,6 +614,11 @@ allowVerification : number = 0;
   /** true bila kolom `taskSolution` (HTML publish) sudah berisi konten. */
   get hasPublishedTaskSolution(): boolean {
     return String(this.formModel?.taskSolution || '').trim().length > 0;
+  }
+
+  /** true bila Case Solution sudah berisi apa pun: teks ATAU gambar/embed hasil paste. */
+  get hasCaseSolutionContent(): boolean {
+    return this.removeHtmlTags(this.formModel?.taskSolution || '').length > 0;
   }
 
   onContentPublished(

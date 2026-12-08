@@ -15,10 +15,17 @@ import Underline from '@editorjs/underline';
 export interface EditorImageUploadResult {
   success: number;
   file?: { url: string };
+  /** Alasan gagal (dipakai Image tool untuk log; UI kita memakai `errorMessage`). */
+  message?: string;
 }
 
+/**
+ * Kontrak uploader kustom `@editorjs/image`. Kedua method WAJIB mengembalikan
+ * Promise — tool hanya menampilkan peringatan (bukan error) bila yang dikirim
+ * bukan Promise, lalu blok Image berakhir kosong.
+ */
 export interface EditorImageUploader {
-  uploadByFile: (file: File) => Promise<EditorImageUploadResult>;
+  uploadByFile: (file: File | Blob) => Promise<EditorImageUploadResult>;
   uploadByUrl: (url: string) => Promise<EditorImageUploadResult>;
 }
 

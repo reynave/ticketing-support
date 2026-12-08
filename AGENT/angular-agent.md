@@ -339,7 +339,15 @@ Pola save di halaman transaksi (Case/CR/Task):
 - **Save draft** → `PUT /ticket/:id/content/:field` body `{ json }`; server set `*Published = 0` dan **tidak** mengubah HTML publish.
 - **Autosave** (`autoSave = true`): `onChange` Editor.js di-debounce (`autoSaveDelay`), status tampil di header (`Menunggu autosave...` → `Menyimpan draft...` → `Draft tersimpan otomatis`). Autosave hanya menyimpan **draft**; publish tetap manual.
 - **Publish** → save draft lalu `POST /ticket/:id/content/:field/publish`; server render + sanitize, parent memperbarui `formModel.description`/`taskSolution` dengan `html` hasil publish.
-- **Image tool** upload ke `POST /ticket/:id/content/:field/image` (multipart field `image`, max 5MB); server membalas `{ data: { url } }`, komponen mengubahnya jadi `{ success: 1, file: { url } }` untuk Editor.js.
+- **Image tool / upload gambar** — uploader kustom `buildImageUploader()` di komponen:
+  - `uploadByFile` → `POST /ticket/:id/content/:field/image` (multipart field **`image`**, max 5MB) → file tersimpan di `server/uploads/`. Server membalas `{ data: { url } }`, komponen mengubahnya jadi `{ success: 1, file: { url } }` untuk Editor.js.
+  - Kedua method uploader **wajib** arrow function (bukan method biasa): Image tool memanggil `uploadByFile` secara **detached** (`const r = uploader.uploadByFile; r(file)`) sehingga `this` hilang dan upload gagal tanpa pesan.
+  - Sebelum dikirim, blob dinormalisasi (`prepareImageFile`): bila `file.type` kosong (umum pada paste clipboard) tipe dideteksi dari **magic bytes** (PNG/JPEG/GIF/WEBP, sama seperti `editor-test/server.js`) dan nama file selalu diberi ekstensi — server memakai `path.extname()` untuk nama simpan & `Content-Type`.
+  - `uploadByUrl` untuk `<img src="...">` hasil paste: `data:` / `blob:` **diunggah** ke endpoint yang sama (jangan simpan base64 di draft JSON — draft membengkak & sanitizer server membuang `src` data URL saat publish); URL `http(s)` pihak ketiga dibiarkan **hotlink** (backend tidak menarik URL sembarang → hindari SSRF; fetch lintas origin dari browser juga gagal karena CORS).
+  - **Paste dari clipboard**: file dengan MIME `image/*` ditangani Editor.js sendiri (preview + preloader bawaan tool). File yang `type`-nya kosong/tidak dikenal di-*intercept* listener capture `document` (`handlePasteCapture`, hanya bila target di dalam holder) → upload → `editor.blocks.insert('image', …)`. Tanpa fallback ini paste seperti itu berakhir tanpa blok sama sekali.
+  - Selama upload berjalan `uploadingImages` = `true`: template menampilkan "Mengunggah gambar...", tombol Save draft/Publish terkunci (termasuk tombol Publish di modal `task-detail` & `case-detail`), dan autosave **ditahan** (blok Image masih berisi preview base64) lalu dilanjutkan otomatis setelah upload selesai. `flushPendingAutoSave()` (dipanggil parent saat modal ditutup) ikut menunggu upload lewat `waitForUploads()` — maksimal 20 detik — supaya draft tidak tersimpan dengan `url: ''`.
+- Semua perilaku ini **per `field`**: `description` dan `taskSolution` memakai komponen & endpoint yang sama (`/ticket/:id/content/:field/image`), jadi paste gambar di modal Task Solution / Case Solution identik dengan Description.
+  - Kegagalan upload ditampilkan apa adanya di `errorMessage` (413 file > 5MB, 400 tipe/field salah, 401 token) — Image tool sendiri hanya menampilkan "Couldn't upload image".
 - Config tool ada di `editorjs-tools.config.ts` (versi dipin di `package.json`: `@editorjs/editorjs@2.30.7` + tools). Tool tanpa deklarasi tipe dideklarasikan di `editorjs-tools.d.ts`.
 - Editor diinisialisasi **lazy** saat pertama masuk mode edit (holder selalu ada tapi `d-none` saat mode lihat) agar pengukuran lebar Editor.js benar; di modal ada `setTimeout` satu tick sebelum init.
 
@@ -385,6 +393,7 @@ Pola save di halaman transaksi (Case/CR/Task):
 - NgxEditor (`editor1`/`editor2`) sudah **dihapus** dari `case-detail`; tinggal `editor3` untuk Description di modal Add Activity. Jangan menambah `ngx-editor` untuk description/case solution — pakai modal rich content.
 - Endpoint-nya tetap `/ticket/:id/content/:field` (case adalah ticket `ticketTypeId = 2`); **tidak ada** endpoint khusus `/cases/:id/content`. Route itu hanya butuh bearer token, jadi user modul Case (5006) bisa memakainya.
 - ⚠️ `updateTask()` di `case-detail` juga mengirim `description`/`taskSolution` ke legacy `PUT /cases/:id`; `onContentPublished` menulis HTML publish ke `formModel` + `task` supaya nilai itu tidak kosong saat Save.
+- Validasi "Case Solution is requirement*" memakai getter `hasCaseSolutionContent` → `removeHtmlTags()` yang **menghitung `img`/`iframe`/`video`/`audio`/`embed`/`object`/`svg` sebagai konten** (mengembalikan `'[media]'` bila tanpa teks). Tanpa ini, Case Solution yang isinya hanya screenshot hasil paste akan dianggap kosong. Jangan mengembalikan `textContent` mentah lagi.
 
 ---
 
@@ -399,6 +408,8 @@ Pola save di halaman transaksi (Case/CR/Task):
 | 🟡 Sedang | Access right belum tuntas di beberapa modul (Rating, Login History, Contacts) | `AGENT/access-right-usage.md` |
 | 🟡 Sedang | `public/root.css` (design tokens) duplikat dengan `src/styles.css` `:root` | `public/root.css` |
 | 🟢 Rendah | Banyak `console.log` debug tersisa | berbagai komponen |
+| 🟢 Rendah | Gambar dari URL `http(s)` (paste `<img>`/URL di teks) tetap **hotlink**, tidak dicerminkan ke `server/uploads` — mirror by URL butuh guard SSRF di backend | `rich-content-editor.component.ts` (`uploadImageFromUrl`) |
+| 🟢 Rendah | `client-portal`/`upload.service.ts` (3 salinan) memakai `POST /upload` yang **tidak ada** di server; upload yang berfungsi hanya lewat endpoint per-modul | `features/*/upload.service.ts` |
 | 🟢 Rendah | Notifikasi sukses/gagal belum terstandar (masih `alert()`/`confirm()`) | seluruh app |
 | 🟢 Rendah | Komponen `logout` & `user-manage` ada tapi tidak ter-registrasi di route (dead code) | `features/auth/logout`, `features/user/user-manage` |
 | 🟢 Rendah | File `.html` referensi (`attendance-dashboard.html`, `attendance-summary.html`) tersisa di root `features/attendance/` (bukan komponen aktif) | `features/attendance/` |
