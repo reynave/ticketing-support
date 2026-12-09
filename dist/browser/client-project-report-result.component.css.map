@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": ["src/app/features/client/client-project-report-result/client-project-report-result.component.css"],
-  "sourcesContent": ["/* Client Project Report Result (tab baru) */\r\n\r\n/*\r\n * Halaman ini dirender di luar AdminLayout (tanpa top-navbar & sidebar),\r\n * jadi padding-nya dibuat sendiri agar mirip .main-content.\r\n */\r\n.report-page {\r\n  min-height: 100vh;\r\n  padding-top: 1.5rem;\r\n  padding-bottom: 1.5rem;\r\n}\r\n\r\n/* ===== Tabel case (ticketTypeId = 2) ===== */\r\n.report-table-wrap {\r\n  max-height: 32rem;\r\n  overflow: auto;\r\n}\r\n\r\n/*\r\n * Description / Solution ditampilkan utuh: teks membungkus ke baris baru\r\n * (tag HTML-nya sudah dibuang di component) supaya tidak terpotong.\r\n */\r\n.report-text-wrap {\r\n  display: block;\r\n  max-width: 26rem;\r\n  white-space: pre-wrap;\r\n  word-break: break-word;\r\n}\r\n\r\n/* ===== Badge status (dalam tabel) ===== */\r\n.status-badge {\r\n  font-size: 10px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.03em;\r\n  white-space: nowrap;\r\n}\r\n"],
-  "mappings": ";AAMA,CAAC;AACC,cAAY;AACZ,eAAa;AACb,kBAAgB;AAClB;AAGA,CAAC;AACC,cAAY;AACZ,YAAU;AACZ;AAMA,CAAC;AACC,WAAS;AACT,aAAW;AACX,eAAa;AACb,cAAY;AACd;AAGA,CAAC;AACC,aAAW;AACX,eAAa;AACb,kBAAgB;AAChB,eAAa;AACf;",
-  "names": []
-}
