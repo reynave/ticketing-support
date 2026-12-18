@@ -386,20 +386,14 @@ export class CaseListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const hasRequiredSelections =
-      !!String(this.formModel.projectId || '').trim() &&
-      this.formModel.category !== null &&
-      this.formModel.severityId !== null &&
-      this.formModel.productChildId !== null &&
-      !!String(this.formModel.assignTo || '').trim() &&
-      !!String(this.formModel.title || '').trim() &&
-      !!String(this.formModel.description || '').trim() &&
-      !!this.formModel.submitDate &&
-      !!this.formModel.targetCompletionDate;
+    // Cegah simpan kalau masih ada field wajib yang belum diisi
+    const missingFields = this.missingRequiredFields();
 
-    if (form.invalid || !hasRequiredSelections || this.saving) {
+    if (form.invalid || missingFields.length || this.saving) {
       form.control.markAllAsTouched();
-      this.errorMessage = 'Please complete all required fields.';
+      this.errorMessage = missingFields.length
+        ? `Please complete required fields: ${missingFields.join(', ')}.`
+        : 'Please complete all required fields.';
       return;
     }
 
@@ -505,6 +499,56 @@ export class CaseListComponent implements OnInit, OnDestroy {
       (option) => option.id === Number(id),
     );
     return found?.name || String(id || '-');
+  }
+
+  /**
+   * Cek field wajib yang belum diisi supaya label & input tampil merah
+   * (text-danger / is-invalid) di modal New Case.
+   */
+  isMissing(value: any): boolean {
+    if (value === null || value === undefined) {
+      return true;
+    }
+
+    if (typeof value === 'string') {
+      return value.trim() === '';
+    }
+
+    // Nilai default select angka yang belum dipilih memakai 0
+    if (typeof value === 'number') {
+      return value <= 0;
+    }
+
+    // Tanggal dari ngbDatepicker disimpan sebagai { year, month, day }
+    if (typeof value === 'object') {
+      return !(
+        Number(value.year) > 0 &&
+        Number(value.month) > 0 &&
+        Number(value.day) > 0
+      );
+    }
+
+    return false;
+  }
+
+  /** Daftar field wajib yang belum diisi (guard sebelum simpan case). */
+  private missingRequiredFields(): string[] {
+    const fields: { label: string; value: any }[] = [
+      { label: 'Title', value: this.formModel.title },
+      { label: 'Project', value: this.formModel.projectId },
+      { label: 'Case Category', value: this.formModel.category },
+      { label: 'Submit Date', value: this.formModel.submitDate },
+      { label: 'Module', value: this.formModel.productChildId },
+      { label: 'Assign To', value: this.formModel.assignTo },
+      {
+        label: 'Ticket Duration Respond Time',
+        value: this.formModel.severityId,
+      },
+    ];
+
+    return fields
+      .filter((field) => this.isMissing(field.value))
+      .map((field) => field.label);
   }
 
   trackById(_: number, row: any): any {

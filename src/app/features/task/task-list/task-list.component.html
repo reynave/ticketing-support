@@ -140,6 +140,10 @@
 
   <form #taskFormNg="ngForm" (ngSubmit)="saveTask(taskFormNg)">
     <div class="modal-body">
+      @if (errorMessage) {
+      <div class="alert alert-danger py-1 px-2 small">{{ errorMessage }}</div>
+      }
+
       <div class="mb-3">
         <label class="form-label" for="task-template-master">Template Master</label>
         <div class="row g-1">
@@ -159,100 +163,144 @@
 
       <div class="row g-2">
 
+        <div class="col-12">
+          <label class="form-label" for="task-title" [class.text-danger]="isMissing(formModel.title)">Title <span
+              class="text-danger">*</span></label>
+          <input id="task-title" class="form-control" name="title" [(ngModel)]="formModel.title" required
+            [class.is-invalid]="isMissing(formModel.title)" placeholder="Task title" />
+          @if (isMissing(formModel.title)) {
+          <div class="invalid-feedback d-block"><small>Title is required.</small></div>
+          }
+        </div>
+
+
         <div class="col-12 col-md-6">
           <div class="mb-2">
-            <label class="form-label" for="task-project">Project <span class="text-danger">*</span></label>
+            <label class="form-label" for="task-project" [class.text-danger]="isMissing(formModel.projectId)">Project
+              <span class="text-danger">*</span></label>
             <select id="task-project" class="form-select" (change)="selectTaskCategory()" name="projectId"
-              [(ngModel)]="formModel.projectId" [disabled]="loadingOptions" required>
+              [(ngModel)]="formModel.projectId" [disabled]="loadingOptions" required
+              [class.is-invalid]="isMissing(formModel.projectId)">
+              <option value="" disabled>Select project</option>
               @for (project of projects; track trackById($index, project)) {
               <option [value]="project.id">{{ project.name }} - {{ project.clientName }}</option>
               }
             </select>
-          </div>
-
-          <div class="mb-2">
-            <label class="form-label" for="task-category">Task Category <span class="text-danger">*</span></label>
-            @if(formModel.projectId == '') {
-            <div class="form-control bg-light"><small><em>Please select a project first</em></small></div>
-            } @else {
-            <select id="task-category" class="form-select" name="category" [(ngModel)]="formModel.category" required>
-
-              @for (category of selectChildCategory; track trackById($index, category)) {
-              <option [value]="category.id">{{ category.name }}</option>
-              }
-            </select>
+            @if (isMissing(formModel.projectId)) {
+            <div class="invalid-feedback d-block"><small>Project is required.</small></div>
             }
           </div>
 
           <div class="mb-2">
-            <label class="form-label" for="task-submit-date">Submit Date <span class="text-danger">*</span></label>
+            <label class="form-label" for="task-category"
+              [class.text-danger]="isMissing(formModel.category)">Task Category <span class="text-danger">*</span></label>
+            @if(formModel.projectId == '') {
+            <div class="form-control bg-light border-danger">
+              <small class="text-danger"><em>Please select a project first</em></small>
+            </div>
+            } @else {
+            <select id="task-category" class="form-select" name="category" [(ngModel)]="formModel.category" required
+              [class.is-invalid]="isMissing(formModel.category)">
+              <option value="0" disabled>Select category</option>
+              @for (category of selectChildCategory; track trackById($index, category)) {
+              <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+            @if (isMissing(formModel.category)) {
+            <div class="invalid-feedback d-block"><small>Task Category is required.</small></div>
+            }
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="task-submit-date"
+              [class.text-danger]="isMissing(formModel.submitDate)">Submit Date <span class="text-danger">*</span></label>
 
             <div class="input-group">
-              <input id="project-end-date" class="form-control" type="text" name="submitDate" ngbDatepicker
-                #e1="ngbDatepicker" readonly [(ngModel)]="formModel.submitDate" required />
+              <input id="task-submit-date" class="form-control" type="text" name="submitDate" ngbDatepicker
+                #e1="ngbDatepicker" readonly [(ngModel)]="formModel.submitDate" required
+                [class.is-invalid]="isMissing(formModel.submitDate)" />
               <button class="btn btn-outline-secondary bi bi-calendar3" (click)="e1.toggle()" type="button"></button>
             </div>
+            @if (isMissing(formModel.submitDate)) {
+            <div class="invalid-feedback d-block"><small>Submit Date is required.</small></div>
+            }
           </div>
         </div>
 
         <div class="col-12 col-md-6">
           <div class="mb-2">
-            <label class="form-label" for="task-assign-to">Module <span class="text-danger">*</span></label>
+            <label class="form-label" for="task-module"
+              [class.text-danger]="isMissing(formModel.productChildId)">Module <span class="text-danger">*</span></label>
             @if(formModel.projectId == '') {
-            <div class="form-control bg-light"><small><em>Please select a project first</em></small></div>
+            <div class="form-control bg-light border-danger">
+              <small class="text-danger"><em>Please select a project first</em></small>
+            </div>
             } @else {
-            <select id="task-assign-to" class="form-select" name="productChildId" [(ngModel)]="formModel.productChildId"
-              required>
+            <select id="task-module" class="form-select" name="productChildId" [(ngModel)]="formModel.productChildId"
+              required [class.is-invalid]="isMissing(formModel.productChildId)">
+              <option value="" disabled>Select module</option>
               @for (mod of modules; track trackById($index, mod)) {
               <option [value]="mod.id">{{ mod.name }}</option>
               }
             </select>
+            @if (isMissing(formModel.productChildId)) {
+            <div class="invalid-feedback d-block"><small>Module is required.</small></div>
+            }
             }
           </div>
 
           <div class="mb-2">
-            <label class="form-label" for="task-assign-to">Assign To <span class="text-danger">*</span></label>
+            <label class="form-label" for="task-assign-to"
+              [class.text-danger]="isMissing(formModel.assignTo)">Assign To <span class="text-danger">*</span></label>
             @if(formModel.projectId == '') {
-            <div class="form-control bg-light"><small><em>Please select a project first</em></small></div>
+            <div class="form-control bg-light border-danger">
+              <small class="text-danger"><em>Please select a project first</em></small>
+            </div>
             } @else {
-            <select id="task-assign-to" class="form-select" name="assignTo" [(ngModel)]="formModel.assignTo" required>
-
+            <select id="task-assign-to" class="form-select" name="assignTo" [(ngModel)]="formModel.assignTo" required
+              [class.is-invalid]="isMissing(formModel.assignTo)">
+              <option value="" disabled>Select assignee</option>
               @for (user of internalUsers; track trackById($index, user)) {
               <option [value]="user.id">{{ user.name }} {{ user.asManager ? '(Manager)' : '' }}</option>
               }
             </select>
+            @if (isMissing(formModel.assignTo)) {
+            <div class="invalid-feedback d-block"><small>Assign To is required.</small></div>
+            }
             }
           </div>
 
           <div class="mb-2">
-            <label class="form-label" for="task-target-date">Target Completion <span
-                class="text-danger">*</span></label>
+            <label class="form-label" for="task-target-date"
+              [class.text-danger]="isMissing(formModel.targetCompletionDate) || isMissing(formModel.targetCompletionTime)">Target
+              Completion <span class="text-danger">*</span></label>
             <div class="input-group">
               <input id="task-target-date" class="form-control" type="text" name="targetCompletionDate" ngbDatepicker
-                #e2="ngbDatepicker" readonly [(ngModel)]="formModel.targetCompletionDate" required />
+                #e2="ngbDatepicker" readonly [(ngModel)]="formModel.targetCompletionDate" required
+                [class.is-invalid]="isMissing(formModel.targetCompletionDate)" />
               <button class="btn btn-outline-secondary bi bi-calendar3" (click)="e2.toggle()" type="button"></button>
               <input id="task-target-time" class="form-control" type="time" name="targetCompletionTime"
-                [(ngModel)]="formModel.targetCompletionTime" required />
+                [(ngModel)]="formModel.targetCompletionTime" required
+                [class.is-invalid]="isMissing(formModel.targetCompletionTime)" />
 
 
 
             </div>
+            @if (isMissing(formModel.targetCompletionDate)) {
+            <div class="invalid-feedback d-block"><small>Target Completion date is required.</small></div>
+            }
+            @if (isMissing(formModel.targetCompletionTime)) {
+            <div class="invalid-feedback d-block"><small>Target Completion time is required.</small></div>
+            }
           </div>
 
         </div>
 
-        <div class="col-12">
-          <label class="form-label" for="task-title">Title <span class="text-danger">*</span></label>
-          <input id="task-title" class="form-control" name="title" [(ngModel)]="formModel.title" required
-            placeholder="Task title" />
-        </div>
+        
 
 
-        <div class="col-12">
-          <label class="form-label" for="task-description">Description <span class="text-danger">*</span></label>
-          <textarea id="task-description" class="form-control" rows="3" name="description"
-            [(ngModel)]="formModel.description" required></textarea>
-        </div>
+       
 
       </div>
     </div>
@@ -260,7 +308,7 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="taskFormNg.invalid || saving || loadingOptions">
-        {{ saving ? 'Saving...' : 'Save Task' }}
+        {{ saving ? 'Saving...' : 'Save  and Go to Detail' }}
       </button>
     </div>
   </form>
