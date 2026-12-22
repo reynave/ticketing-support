@@ -88,6 +88,13 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
     return Number(this.task?.ticketStatusId ?? 0) >= 900;
   }
 
+  // Module (productChildId) hanya boleh diubah bila task belum terhubung ke
+  // issue/case, yaitu issueNo masih kosong ('') atau null.
+  get canEditModule(): boolean {
+    const issueNo = this.task?.issueNo;
+    return issueNo === null || issueNo === undefined || String(issueNo).trim() === '';
+  }
+
   editor3: any = null;
 
   toolbar: Toolbar = [
@@ -168,6 +175,8 @@ export class TaskDetailComponent implements OnInit, OnDestroy {
   me: any = {};
   projectId: string = '';
   ticketCategoryOptions: any = [];
+  // Opsi Module = product child (parentId = product name / project.productId)
+  productChildOptions: any[] = [];
   ngOnInit(): void {
     if (!this.canAccessPage) {
       return;
@@ -620,14 +629,62 @@ actualCompletionDate : string = '';
       this.internalUsers = Array.isArray(projectResponse?.data[0]?.users)
         ? projectResponse.data[0].users
         : [];
+
+      // Opsi Module diambil dari relasi product name -> product child,
+      // yaitu project.productId sebagai parentId pada master product.
+      const productNameId = Number(projectResponse?.data[0]?.productId ?? 0);
+
+      if (productNameId > 0) {
+        const moduleResponse = await firstValueFrom(
+          this.apiService.get('/product-master', {
+            status: 1,
+            parentId: productNameId,
+          }),
+        );
+        this.productChildOptions = Array.isArray(moduleResponse?.data)
+          ? moduleResponse.data
+          : [];
+      } else {
+        this.productChildOptions = [];
+      }
     } catch {
       this.projects = [];
       this.internalUsers = [];
       this.ticketStatusOptions = [];
       this.ticketCategoryOptions = [];
+      this.productChildOptions = [];
     } finally {
       this.loadingOptions = false;
     }
+  }
+
+  /** true bila id module ada di daftar opsi (untuk opsi fallback saat module non-aktif). */
+  hasModuleOption(id: unknown): boolean {
+    const value = String(id ?? '').trim();
+
+    if (!value) {
+      return false;
+    }
+
+    return this.productChildOptions.some((item) => String(item?.id) === value);
+  }
+
+  private moduleNameById(id: unknown): string {
+    const value = String(id ?? '').trim();
+    const found = this.productChildOptions.find((item) => String(item?.id) === value);
+
+    return String(found?.name || '');
+  }
+
+  /** Sinkronkan Module pada `task` lokal setelah PUT /ticket/:id berhasil. */
+  private syncTaskModule(productChildId: string): void {
+    if (!this.task) {
+      return;
+    }
+
+    const moduleName = this.moduleNameById(productChildId);
+    this.task.productChildId = productChildId;
+    this.task.productChildName = moduleName || this.task.productChildName || '';
   }
 
   userOptionLabel(row: any): string {
@@ -898,6 +955,8 @@ actualCompletionDate : string = '';
       wasAssignTo: this.assignTo,
       updateBy: this.formModel.submitBy,
       ticketCategoryId: Number(this.formModel.ticketCategoryId),
+      // Module: hanya diproses server bila issueNo kosong/null
+      productChildId: String(this.formModel.productChildId || '').trim(),
     };
     console.log('saveTask payload', payload);
 
@@ -909,6 +968,9 @@ actualCompletionDate : string = '';
       next: (response) => {
        this.saving = false;
         this.message = response?.message || 'Task updated.';
+
+        // Sinkronkan Module di task lokal supaya tampilan view langsung ikut berubah.
+        this.syncTaskModule(payload.productChildId);
 
         // Kalau task ditutup/di-cancel, langsung sinkronkan state supaya
         // tombol edit / add activity / checklist ikut terkunci.
@@ -1009,6 +1071,7 @@ actualCompletionDate : string = '';
       ratesBy: 0,
       issueNo: '',
       ticketCategoryId: 0,
+      productChildId: '',
     };
   }
 
@@ -1071,6 +1134,7 @@ actualCompletionDate : string = '';
       ratesBy: Number(this.task?.ratesBy ?? 0),
       issueNo: String(this.task?.issueNo || ''),
       ticketCategoryId: Number(this.task?.ticketCategoryId ?? 0),
+      productChildId: String(this.task?.productChildId || '').trim(),
     };
   }
 

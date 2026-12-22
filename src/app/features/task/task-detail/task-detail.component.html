@@ -179,10 +179,25 @@
                   </td>
                 </tr>
                 <tr>
-                  <td class="label-col"><label class="form-label small fw-semibold">Module</label>
+                  <td class="label-col"><label class="form-label small fw-semibold" for="detail-task-module">Module</label>
                   </td>
                   <td>
+                    @if (!canEditModule) {
+                    <!-- Task sudah terhubung ke issue/case -> module tidak boleh diubah -->
                     {{ task.productChildName }}
+                    } @else {
+                    <!-- Opsi module = product child dari Product Name (project.productId) -->
+                    <select id="detail-task-module" class="form-select form-select-sm" name="productChildId"
+                      [(ngModel)]="formModel.productChildId" [disabled]="formMode === 'view' || loadingOptions">
+                      <option value="">Select module</option>
+                      @if (formModel.productChildId && !hasModuleOption(formModel.productChildId)) {
+                      <option [value]="formModel.productChildId">{{ task.productChildName || formModel.productChildId }}</option>
+                      }
+                      @for (module of productChildOptions; track module.id) {
+                      <option [value]="module.id">{{ module.name }}</option>
+                      }
+                    </select>
+                    }
                   </td>
                 </tr> 
 
