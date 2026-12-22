@@ -1,7 +1,7 @@
 # Agent: Angular 18 Builder — Thinktank Ticketing (Admin Frontend)
 
 > 📌 **Dokumen ini adalah sumber kebenaran (single source of truth) untuk frontend Angular admin (`ng18`).**
-> Terakhir di-sync dengan kode: **10 Desember 2026** (modul attendance dipindahkan ke `frontEnd/absen-admin` + draft project + draft task + template project relasional + verification list scoped ke project team).
+> Terakhir di-sync dengan kode: **22 Desember 2026** (flag client `showTicketBalance` bisa di-edit Yes/No di form Client + modul attendance dipindahkan ke `frontEnd/absen-admin` + draft project + draft task + template project relasional + verification list scoped ke project team).
 > Jika ada perubahan kode, dokumen ini **wajib** di-update pada sesi yang sama.
 > AI agent lain **tidak perlu membaca ulang isi folder `ng18`** — baca dokumen ini dulu, lalu buka file spesifik hanya jika perlu detail implementasi.
 
@@ -26,6 +26,7 @@
 - Status tiket `ticketStatusId >= 900` dianggap **closed** (UI memberi class `table-closed` / baris redup).
 - SLA dihitung dari `responseDateTime` → `targetCompletationDateTime` (kolom `addHour`, `ticketSolutionTime`).
 - Client (external user) & portalnya ada di aplikasi **terpisah**: `frontEnd/ng18-client` (di luar scope dokumen ini).
+- **Client flag `showTicketBalance`** — kolom `client.showTicketBalance` `TINYINT(1) NOT NULL DEFAULT '0'` (ditambahkan via `ALTER TABLE client ... AFTER status`). Nilai `1` = tampilkan ticket balance. Ditampilkan di tabel **Client List** & **Client Detail** (`'Yes'` bila `1`, selain itu `'-'`), dan bisa di-edit (hanya `1`/`0` → select **Yes/No**) lewat modal **Update Client** (`client-detail`) dan **Create New Client** (`client-list`); payload create/update `/client` selalu mengirim `showTicketBalance` (dinormalisasi `Number(x) === 1 ? 1 : 0`). Flag ini dipakai **client portal `ng18-client`** untuk gate card **Ticket Balance** di `project-detail` (tampil hanya bila project punya `clientId` terdaftar dan `showTicketBalance = 1`); lihat `frontEnd/ng18-client/AI/agent-client.md`.
 - Halaman **Project List** punya tabel **Draft Projects** (`presence = 4`) terpisah dari project published (`presence = 1`).
 - **Project Create** (`/project/create/:id`) adalah editor draft project: auto-save (debounce 1 detik) + tab **Draft Tasks**, lalu **Publish** (`presence 4→1`) yang me-copy draft task ke tabel `ticket`.
 - **Template Project** disimpan **relasional** (bukan JSON lama `template.json`): metadata `name`/`description`/`version` di tabel `template` (`tempateType='project'`), header project di `template_project` (dengan `templateId` → `template.id`), team di `template_project_users`, contact di `template_project_contact`, task blueprint di `template_project_ticket_draft`. Sudah **tidak memakai `presence = 100`**.
@@ -283,13 +284,14 @@ Mapping moduleId (sumber: tabel `module` DB — sinkron ulang bila ada modul bar
 5. **Back selalu `history.back()`**.
 6. **Modal** pakai `NgbModal` (`this.modalService.open(templateRef, { size, centered, backdrop })`), simpan `NgbModalRef`.
 7. **Datepicker** pakai `NgbDatepickerModule` + `NgbDateStruct { year, month, day }` (bukan string).
-8. **Rich text** pakai `ngx-editor` (`new Editor()`, `Toolbar`, `editor.destroy()` di `ngOnDestroy`).
+8. **Rich text** — `description` & `taskSolution` (Task/Case) pakai `RichContentEditorComponent` (Editor.js) di modal; `ngx-editor` (`new Editor()`, `Toolbar`, `editor.destroy()` di `ngOnDestroy`) hanya untuk editor yang belum dimigrasi (mis. editor aktivitas `editor3` di case-detail).
 9. **Konfirmasi/notifikasi** sederhana: `confirm()` untuk hapus, `alert()` untuk error (belum ada toast terstandar).
 10. **Error handling**: `error?.error?.message || 'fallback'`. Response envelope backend `{ data, message }`.
 11. **State flags standar**: `loading`, `saving`, `deleting`, `message`, `errorMessage`, `warningMessage`, `rows`, `formModel`.
 12. **Naming method**: `loadXxx()`, `saveXxx()`, `openXxxModal()`, `closeModal()`, `defaultForm()`, `trackById()`, `goToDetail()`, `goBack()`.
 13. **Prefix selector**: `app-` (`app-client-list`, `app-case-detail`, dst).
 14. Format kode mengikuti `.editorconfig`: indent 2 spasi, single quote, final newline, trim trailing whitespace.
+15. **Flag boolean `TINYINT(1)`** (mis. `client.showTicketBalance`, `client.status`) di form memakai `<select>` dengan `[ngValue]="1"` / `[ngValue]="0"` (label Yes/No atau Active/Inactive) — bukan checkbox — dan payload dinormalisasi `Number(x) === 1 ? 1 : 0` karena MySQL mengembalikan kolom ini sebagai angka.
 
 ### Guard pola halaman (contoh nyata)
 ```ts
@@ -318,6 +320,8 @@ Contoh endpoint yang dipanggil frontend:
 - Master: `/master/:masterKey` (+ `/:id`), `/master/industry`, `/master/module`, `/master/user-access-right`, `/master/searchTickets`, `/master/loadbBadge`
 - Attendance (endpoint dipakai aplikasi terpisah `frontEnd/absen-admin`, **bukan** `ng18`): `GET /attendance`, `GET /attendance/dashboard`, `GET /attendance/summary`
 - Upload: `POST /upload` (multipart/form-data)
+
+Payload **Client** (`POST /client`, `PUT /client/:id`): `{ code, name, address, IndustryId, status, showTicketBalance }`. `status` dan `showTicketBalance` wajib `0`/`1` — server (`server/modules/client/client.service.js`) memvalidasi `validateStatus` / `validateFlag` dan membalas `400` bila bukan.
 
 Pola save di halaman transaksi (Case/CR/Task):
 1. `loadTaskDetail()` + `loadTaskDetailLog()` + `loadRelatedTasks()` di `ngOnInit`.

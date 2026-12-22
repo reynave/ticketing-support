@@ -34,7 +34,7 @@
               <th>Code</th>
               <th>Name</th>
               <th>Industry</th>
-              <th class="text-end">Ticket Balance</th>
+              <th class="text-center">Show Ticket Balance</th>
               <th>Status</th> 
             </tr>
           </thead>
@@ -45,7 +45,7 @@
                 <td>{{ row.code }}</td>
                 <td>{{ row.name }}</td>
                  <td>{{ row.industryName }}</td>
-                <td class="text-end">{{ row.ticketBalance | number:'1.0-0' }}</td>
+                <td class="text-center">{{ row.showTicketBalance == 1 ? 'Yes' : '-' }}</td>
                 
                 <td>{{ row.status === 1 ? 'Active' : 'Inactive' }}</td>
                 
@@ -144,6 +144,15 @@
         <select id="client-status" class="form-select" name="status" [(ngModel)]="formModel.status">
         <option [ngValue]="1">Active</option>
         <option [ngValue]="0">Inactive</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label" for="client-showTicketBalance">Show Ticket Balance</label>
+        <select id="client-showTicketBalance" class="form-select" name="showTicketBalance"
+          [(ngModel)]="formModel.showTicketBalance">
+          <option [ngValue]="0">No</option>
+          <option [ngValue]="1">Yes</option>
         </select>
       </div>
 

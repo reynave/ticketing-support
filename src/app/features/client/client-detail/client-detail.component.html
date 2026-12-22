@@ -46,7 +46,10 @@
       <div class="col-12 col-md-6"><strong>Name :</strong> {{ client.name }}</div>
       <div class="col-12 col-md-6"><strong>Industry :</strong> {{ client.industryName }}</div>
       <div class="col-12 col-md-6"><strong>Status :</strong> {{ client.status === 1 ? 'Active' : 'Inactive' }}</div>
-      <div class="col-12"><strong>Address :</strong> {{ client.address }}</div>
+      <div class="col-12 col-md-6"><strong>Address :</strong> {{ client.address }}</div>
+
+      <div class="col-12 col-md-6"><strong>Show Ticket Balance :</strong> {{ client.showTicketBalance == 1 ? 'Yes' : '-' }}</div>
+
     </div>
     }
   </div>
@@ -221,6 +224,15 @@
         <select id="detail-client-status" class="form-select" name="status" [(ngModel)]="clientForm.status">
           <option [ngValue]="1">Active</option>
           <option [ngValue]="0">Inactive</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label" for="detail-client-showTicketBalance">Show Ticket Balance</label>
+        <select id="detail-client-showTicketBalance" class="form-select" name="showTicketBalance"
+          [(ngModel)]="clientForm.showTicketBalance">
+          <option [ngValue]="1">Yes</option>
+          <option [ngValue]="0">No</option>
         </select>
       </div>
     </div>

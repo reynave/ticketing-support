@@ -12,6 +12,7 @@ interface ClientFormModel {
   address: string;
   IndustryId: number;
   status: number;
+  showTicketBalance: number;
 }
 
 @Component({
@@ -170,6 +171,7 @@ export class ClientListComponent {
       address: this.formModel.address.trim(),
       IndustryId: Number(this.formModel.IndustryId),
       status: Number(this.formModel.status),
+      showTicketBalance: Number(this.formModel.showTicketBalance) === 1 ? 1 : 0,
     };
 
     this.saving = true;
@@ -272,6 +274,7 @@ export class ClientListComponent {
       address: '',
       IndustryId: 0,
       status: 1,
+      showTicketBalance: 0,
     };
   }
 }

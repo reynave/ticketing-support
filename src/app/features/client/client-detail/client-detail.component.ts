@@ -22,6 +22,7 @@ interface ClientFormModel {
   address: string;
   IndustryId: number;
   status: number;
+  showTicketBalance: number;
   phone: string;
 }
 
@@ -313,6 +314,7 @@ export class ClientDetailComponent implements OnInit {
       address: String(this.client?.address || ''),
       IndustryId: Number(this.client?.IndustryId ?? 0),
       status: Number(this.client?.status ?? 1),
+      showTicketBalance: Number(this.client?.showTicketBalance ?? 0) === 1 ? 1 : 0,
       phone: String(this.client?.phone || ''),
     };
     this.openClientModal();
@@ -337,6 +339,7 @@ export class ClientDetailComponent implements OnInit {
       address: this.clientForm.address.trim(),
       IndustryId: Number(this.clientForm.IndustryId),
       status: Number(this.clientForm.status),
+      showTicketBalance: Number(this.clientForm.showTicketBalance) === 1 ? 1 : 0,
     };
 
     this.savingClient = true;
@@ -537,6 +540,7 @@ export class ClientDetailComponent implements OnInit {
       address: '',
       IndustryId: 0,
       status: 1,
+      showTicketBalance: 0,
       phone: '',
     };
   }
