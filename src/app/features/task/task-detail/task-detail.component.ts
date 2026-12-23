@@ -906,12 +906,12 @@ actualCompletionDate : string = '';
     //   return;
     // }
 
-    const targetCompletionDate =
-      this.formModel.targetCompletionDate['year'] +
-      '-' +
-      String(this.formModel.targetCompletionDate['month']).padStart(2, '0') +
-      '-' +
-      String(this.formModel.targetCompletionDate['day'] + 1).padStart(2, '0');
+    // NgbDateStruct dari datepicker -> 'YYYY-MM-DD' apa adanya.
+    // Jangan menambah/mengurangi hari di sini: nilai picker sudah tanggal yang
+    // dipilih user (sebelumnya ada '+ 1' yang membuat target selalu geser 1 hari).
+    const targetCompletionDate = this.formatDateStruct(
+      this.formModel.targetCompletionDate,
+    );
 
 
       // get courent date
@@ -940,10 +940,10 @@ actualCompletionDate : string = '';
       projectId: this.formModel.projectId,
       submitBy: this.formModel.submitBy,
       submitDate: this.toApiDateTime(this.formModel.submitDate),
-      targetCompletionDate:
-        targetCompletionDate +
-        ' ' +
-        (this.formModel.targetCompletionTime || '00:00') + ':00',
+      // Tanggal + jam digabung apa adanya: 'YYYY-MM-DD HH:mm:00'.
+      targetCompletionDate: targetCompletionDate
+        ? `${targetCompletionDate} ${this.formModel.targetCompletionTime || '00:00'}:00`
+        : '',
       assignTo: this.formModel.assignTo,
       taskSolution: this.formModel.taskSolution.trim(),
       actualCompletionDate: actualCompletionDate,
@@ -1073,6 +1073,38 @@ actualCompletionDate : string = '';
       ticketCategoryId: 0,
       productChildId: '',
     };
+  }
+
+  /**
+   * Nilai datepicker (NgbDateStruct: { year, month, day }) -> 'YYYY-MM-DD'.
+   * String 'YYYY-MM-DD' / 'YYYY-MM-DD HH:mm:ss' juga diterima dan dipotong
+   * bagian tanggalnya saja. Mengembalikan '' bila nilai tidak valid.
+   * Catatan: tidak ada penyesuaian hari (offset) di sini.
+   */
+  private formatDateStruct(value: any): string {
+    if (!value) {
+      return '';
+    }
+
+    if (typeof value === 'string') {
+      return value.trim().split('T')[0].split(' ')[0];
+    }
+
+    const year = Number(value['year']);
+    const month = Number(value['month']);
+    const day = Number(value['day']);
+
+    if (!year || !month || !day) {
+      return '';
+    }
+
+    return (
+      String(year) +
+      '-' +
+      String(month).padStart(2, '0') +
+      '-' +
+      String(day).padStart(2, '0')
+    );
   }
 
   private parseDateParts(dateStr: string | null | undefined): {

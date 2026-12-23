@@ -419,12 +419,15 @@ ticketBalance : number = 0;
     //   return;
     // }
 
+    // NgbDateStruct dari datepicker -> 'YYYY-MM-DD' apa adanya.
+    // Jangan menambah/mengurangi hari di sini: nilai picker sudah tanggal yang
+    // dipilih user (sebelumnya ada '+ 1' yang membuat target selalu geser 1 hari).
     const targetCompletionDate =
       this.formModel.targetCompletionDate['year'] +
       '-' +
       String(this.formModel.targetCompletionDate['month']).padStart(2, '0') +
       '-' +
-      String(this.formModel.targetCompletionDate['day'] + 1).padStart(2, '0');
+      String(this.formModel.targetCompletionDate['day']).padStart(2, '0');
 
     // const actualCompletionDate =
     //   this.formModel.actualCompletionDate['year'] +
